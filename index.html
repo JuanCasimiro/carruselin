@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carruselin · Constructor de Carruseles</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Newsreader:ital,opsz,wght@1,6..72,400;1,6..72,500;1,6..72,600;1,6..72,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --ui-void:#08080C; --ui-surface:#101019; --ui-surface2:#16161F;
+    --ui-white:#F2F2F7; --ui-mut:#9A9AAC; --ui-accent:#7173FF; --ui-peri:#C7CBF4;
+    --ui-line:rgba(255,255,255,.08); --ui-grad:linear-gradient(118deg,#2526E8,#7B3DFF);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--ui-void);color:var(--ui-white);font-family:'Inter',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+  .topbar{flex:none;display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--ui-line);background:rgba(8,8,12,.9);z-index:20;flex-wrap:wrap}
+  .brand{font-family:'Inter',sans-serif;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ui-peri);display:flex;align-items:center;gap:8px}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--ui-grad)}
+  .brand small{color:var(--ui-mut);letter-spacing:.14em}
+  .activebrand{font-family:'Inter',sans-serif;font-size:11px;color:var(--ui-mut);letter-spacing:.06em}
+  .activebrand b{color:var(--ui-peri)}
+  .spacer{flex:1}
+  .btn{font-family:'Inter',sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:9px 13px;border-radius:9px;border:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-white);cursor:pointer;transition:.15s;white-space:nowrap}
+  .btn:hover{border-color:var(--ui-accent);color:#fff}
+  .btn.grad{background:var(--ui-grad);border:none;color:#fff;font-weight:600}
+  .btn.grad:hover{filter:brightness(1.08)}
+  .btn.ghost{background:transparent}
+  .btn.sm{padding:6px 10px;font-size:10px}
+  .layout{flex:1;min-height:0;display:grid;grid-template-columns:190px 1fr 250px 330px}
+  .rail,.stage,.guidebar,.editor{min-height:0;height:100%;overflow-y:auto}
+  .guidebar{border-left:1px solid var(--ui-line);border-right:1px solid var(--ui-line);padding:16px 14px;background:var(--ui-surface)}
+  @media(max-width:1200px){.layout{grid-template-columns:170px 1fr 220px 300px}}
+  .colorunder{display:flex;align-items:center;gap:6px;margin-top:6px;padding:4px 7px;background:var(--ui-surface2);border:1px solid var(--ui-line);border-radius:8px}
+  .colorunder .clab{font-size:9px;color:var(--ui-mut);text-transform:uppercase;letter-spacing:.06em;flex:none}
+  .colorunder input[type=color]{width:22px;height:22px;border:none;background:none;padding:0;cursor:pointer;flex:none}
+  .colorunder input[type=text]{flex:1;background:none;border:none;color:var(--ui-white);font-size:11px;width:100%;padding:0}
+  .colorunder .cmarca{font-size:10px;color:var(--ui-accent);white-space:nowrap;flex:none}
+  .colorunder .szval{font-size:10px;color:var(--ui-mut);width:36px;text-align:right;flex:none}
+  .fontsel{flex:1;background:none;border:none;color:var(--ui-white);font-size:11px;cursor:pointer}
+  .fontsel option{background:var(--ui-surface2);color:var(--ui-white)}
+  .projitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--ui-line);border-radius:10px;margin-bottom:8px}
+  .projmeta{display:flex;flex-direction:column;gap:2px}
+  .projmeta b{font-size:13px}
+  .projmeta span{font-size:11px;color:var(--ui-mut)}
+  .projbtns{display:flex;gap:6px;flex:none}
+  .readybadge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;display:inline-block;margin-top:8px}
+  .readybadge.ok{background:rgba(56,224,196,.15);color:#38E0C4;border:1px solid #38E0C4}
+  .readybadge.no{background:rgba(240,103,79,.14);color:#F0674F;border:1px solid #F0674F}
+  @media(max-width:1100px){body{overflow:auto}.layout{grid-template-columns:1fr;flex:none}.rail,.stage,.editor,.guidebar{height:auto;overflow:visible}.rail,.editor,.guidebar{border-top:1px solid var(--ui-line)}.guidebar{display:block}}
+  .rail{border-right:1px solid var(--ui-line);padding:14px 12px}
+  .rail h3{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ui-mut);margin-bottom:12px}
+  .editor h3{font-family:'Inter',sans-serif;font-size:15px;font-weight:800;letter-spacing:.01em;color:var(--ui-white);margin-bottom:12px}
+  .seclabel{font-family:'Inter',sans-serif;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--ui-white);margin:20px 0 10px;padding-bottom:7px;border-bottom:1px solid var(--ui-line)}
+  .guide{background:var(--ui-surface2);border:1px solid var(--ui-line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .guidehead{font-weight:800;font-size:13px;margin-bottom:2px}
+  .guidesub{font-size:11px;color:var(--ui-mut);margin-bottom:10px}
+  .gnext{font-size:12px;color:var(--ui-white);background:rgba(113,115,255,.12);border:1px solid var(--ui-accent);border-radius:8px;padding:8px 10px;margin-bottom:10px}
+  .gnext b{color:var(--ui-peri)}
+  .gsteps{list-style:none;display:flex;flex-direction:column;gap:1px}
+  .gstep{display:flex;align-items:flex-start;gap:9px;padding:6px;border-radius:8px;cursor:pointer}
+  .gstep:hover{background:rgba(255,255,255,.04)}
+  .gcheck{width:18px;height:18px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;border:1.5px solid var(--ui-mut);color:transparent;margin-top:1px}
+  .gstep.done .gcheck{background:var(--ui-accent);border-color:var(--ui-accent);color:#fff}
+  .gl{font-size:12.5px;font-weight:600;color:var(--ui-white);line-height:1.25}
+  .gstep.done .gl{color:var(--ui-mut)}
+  .gprog{font-size:11px;color:var(--ui-mut);margin-top:10px;padding-top:9px;border-top:1px solid var(--ui-line)}
+  .lockrow{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+  .thumb .lock{position:absolute;bottom:6px;right:7px;z-index:2;font-size:13px;background:rgba(0,0,0,.6);border-radius:6px;padding:1px 5px}
+  .thumb.locked{opacity:.85}
+  .imgresults{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;max-height:230px;overflow-y:auto}
+  .thumb{position:relative;border:1px solid var(--ui-line);border-radius:10px;overflow:hidden;margin-bottom:10px;cursor:pointer;background:var(--ui-surface);aspect-ratio:4/5}
+  .thumb.active{border-color:var(--ui-accent);box-shadow:0 0 0 1px var(--ui-accent)}
+  .thumb .mini{position:absolute;inset:0;transform-origin:top left;pointer-events:none}
+  .thumb .num{position:absolute;top:6px;left:7px;font-family:'Inter',sans-serif;font-size:9px;background:rgba(0,0,0,.5);padding:2px 6px;border-radius:20px;z-index:2}
+  .thumb .del{position:absolute;top:5px;right:6px;z-index:3;background:rgba(0,0,0,.55);border:none;color:#fff;width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1;display:none}
+  .thumb:hover .del{display:block}
+  .addmenu{display:grid;gap:6px;margin-top:6px;position:sticky;bottom:0;background:var(--ui-void);padding-top:8px}
+  .addmenu .btn{width:100%;text-align:left}
+  .stage{display:flex;align-items:flex-start;justify-content:center;padding:28px 20px}
+  .previewbox{overflow:hidden;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.5);position:relative}
+  .guideV{position:absolute;top:0;bottom:0;left:50%;width:1px;background:#38E0C4;box-shadow:0 0 5px #38E0C4;display:none;z-index:60;pointer-events:none;transform:translateX(-.5px)}
+  .guideH{position:absolute;left:0;right:0;top:50%;height:1px;background:#38E0C4;box-shadow:0 0 5px #38E0C4;display:none;z-index:60;pointer-events:none}
+  .guideV.on,.guideH.on{display:block}
+  .editor{border-left:1px solid var(--ui-line);padding:16px 16px 60px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ui-peri);margin-bottom:6px}
+  .field input,.field textarea,.field select{width:100%;background:var(--ui-surface2);border:1px solid var(--ui-line);border-radius:8px;color:var(--ui-white);padding:9px 10px;font-family:'Inter',sans-serif;font-size:13px;resize:vertical}
+  .field textarea{min-height:66px;line-height:1.4}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--ui-accent)}
+  .field input[type=range]{padding:0;accent-color:var(--ui-accent)}
+  .hint{font-size:11px;color:var(--ui-mut);line-height:1.45;margin-top:5px}
+  .hint code{background:var(--ui-surface2);padding:1px 5px;border-radius:4px;color:var(--ui-peri);font-family:'Inter',sans-serif}
+  .swatches{display:flex;gap:8px}
+  .sw{width:28px;height:28px;border-radius:7px;cursor:pointer;border:2px solid transparent}
+  .sw.active{border-color:#fff}
+  .sw.blue{background:var(--ui-accent)} .sw.red{background:#F0674F} .sw.violet{background:#9A40FF} .sw.grad{background:var(--ui-grad)}
+  .typetag{font-family:'Inter',sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ui-peri);background:var(--ui-surface2);padding:5px 10px;border-radius:20px;display:inline-block;margin-bottom:14px}
+  .imgrow{display:flex;gap:8px;margin-bottom:8px}
+  .imgrow .btn{flex:1;text-align:center}
+  .tray{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0}
+  .trayimg{position:relative;aspect-ratio:1;border-radius:7px;background-size:cover;background-position:center;cursor:pointer;border:1px solid var(--ui-line)}
+  .trayimg:hover{border-color:var(--ui-accent)}
+  .trayimg button{position:absolute;top:2px;right:2px;background:rgba(0,0,0,.65);border:none;color:#fff;width:16px;height:16px;border-radius:50%;font-size:10px;line-height:1;cursor:pointer;display:none}
+  .trayimg:hover button{display:block}
+  .colorpick .row{display:flex;align-items:center;gap:6px;background:var(--ui-surface2);border:1px solid var(--ui-line);border-radius:8px;padding:4px 6px}
+  .colorpick input[type=color]{width:26px;height:26px;border:none;background:none;padding:0;cursor:pointer}
+  .colorpick input[type=text]{flex:1;background:none;border:none;color:var(--ui-white);font-family:'Inter',sans-serif;font-size:11px;width:100%;padding:0}
+  /* MODAL MARCAS */
+  .overlay{position:fixed;inset:0;background:rgba(5,5,9,.72);backdrop-filter:blur(6px);z-index:50;display:none;align-items:center;justify-content:center;padding:24px}
+  .overlay.show{display:flex}
+  .modal{width:min(760px,96vw);max-height:90vh;overflow-y:auto;background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:16px;padding:24px}
+  .modal h2{font-size:18px;font-weight:700;margin-bottom:4px}
+  .modal .sub{color:var(--ui-mut);font-size:13px;margin-bottom:18px}
+  .brandchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .chip{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:30px;border:1px solid var(--ui-line);background:var(--ui-surface2);cursor:pointer;font-size:12px}
+  .chip.active{border-color:var(--ui-accent)}
+  .chip .dots{display:flex;gap:3px}
+  .chip .dots span{width:11px;height:11px;border-radius:50%;display:block}
+  .colorgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
+  .colorpick{display:flex;flex-direction:column;gap:5px}
+  .colorpick label{font-family:'Inter',sans-serif;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--ui-mut)}
+  .modalfield label{display:block;font-family:'Inter',sans-serif;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--ui-mut);margin-bottom:5px}
+  .modalfield input,.modalfield textarea{width:100%;background:var(--ui-surface2);border:1px solid var(--ui-line);border-radius:8px;color:var(--ui-white);padding:9px 10px;font-family:'Inter',sans-serif;font-size:13px;margin-bottom:12px}
+  .modalfield textarea{min-height:80px;resize:vertical;line-height:1.4}
+  .modalbtns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+  /* SLIDE 1080x1350 */
+  .slide{width:var(--sw,1080px);height:var(--sh,1350px);position:relative;overflow:hidden;font-family:'Inter',sans-serif;color:var(--white);background:var(--void);display:flex;flex-direction:column;
+    --void:#08080C;--surface:#101019;--surface2:#16161F;--white:#F2F2F7;--mut:#9A9AAC;--blue:#2526E8;--blue-lite:#7173FF;--violet:#9A40FF;--peri:#C7CBF4;--danger:#F0674F;--grad:linear-gradient(118deg,#2526E8,#7B3DFF);--glow1:rgba(37,38,232,.34);--glow2:rgba(154,64,255,.26);--bignum-col:rgba(113,115,255,.10)}
+  .slide .glow{position:absolute;inset:0;pointer-events:none}
+  .slide .glow::before{content:"";position:absolute;width:820px;height:820px;left:-160px;top:-220px;background:radial-gradient(circle,var(--glow1),rgba(0,0,0,0) 62%);filter:blur(10px)}
+  .slide .glow::after{content:"";position:absolute;width:760px;height:760px;right:-200px;bottom:-160px;background:radial-gradient(circle,var(--glow2),rgba(0,0,0,0) 62%);filter:blur(10px)}
+  .pad{padding:96px 92px;position:relative;z-index:2;height:100%;display:flex;flex-direction:column;pointer-events:none}
+  .eyebrow{font-family:'Inter',sans-serif;font-size:26px;letter-spacing:.16em;text-transform:uppercase;color:var(--peri);display:flex;align-items:center;gap:14px}
+  .eyebrow .dot{width:16px;height:16px;border-radius:50%;background:var(--grad);flex:none}
+  .counter{position:absolute;top:78px;right:92px;font-family:'Inter',sans-serif;font-size:30px;color:#fff;background:rgba(255,255,255,.12);padding:8px 20px;border-radius:40px;z-index:5}
+  .title{font-weight:800;font-size:112px;line-height:1.02;letter-spacing:-.02em;margin-top:8px}
+  .title.sm{font-size:92px}
+  .body{font-size:40px;line-height:1.32;color:var(--white);font-weight:400;margin-top:34px;max-width:900px}
+  .sub{font-size:34px;color:var(--mut);margin-top:22px}
+  .footer{font-family:'Inter',sans-serif;font-size:24px;color:var(--mut);letter-spacing:.06em}
+  .hl{font-weight:800}
+  .hl-blue{color:var(--blue-lite)} .hl-red{color:var(--danger)} .hl-violet{color:var(--violet)}
+  .hl-grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .bignum{position:absolute;font-family:'Newsreader',serif;font-style:italic;font-weight:600;font-size:640px;line-height:.8;color:var(--bignum-col);left:60px;top:40%;transform:translateY(-50%);z-index:1;white-space:nowrap}
+  .photo{position:absolute;left:0;right:0;top:0;height:56%;overflow:hidden;z-index:1;pointer-events:auto}
+  .photo .ph{position:absolute;left:50%;top:50%;min-width:100%;min-height:100%;width:auto;height:auto;transform:translate(-50%,-50%);user-select:none;-webkit-user-drag:none;pointer-events:auto;cursor:grab;touch-action:none}
+  .previewbox .mv{pointer-events:auto;cursor:move;touch-action:none}
+  .previewbox .mv:hover{outline:1.5px dashed rgba(255,255,255,.45);outline-offset:6px;border-radius:4px}
+  .previewbox .slide.light .mv:hover{outline-color:rgba(0,0,0,.35)}
+  .photo .ov{position:absolute;inset:0;pointer-events:none}
+  .photo .scrim{position:absolute;top:0;left:0;right:0;height:30%;background:linear-gradient(to bottom,rgba(0,0,0,.4),rgba(0,0,0,0));pointer-events:none}
+  .photo-empty{display:flex;align-items:center;justify-content:center;color:var(--mut);font-family:'Inter',sans-serif;font-size:24px;letter-spacing:.1em;text-transform:uppercase;background:repeating-linear-gradient(45deg,#0d0d16,#0d0d16 22px,#101019 22px,#101019 44px)}
+  .slide.light{background:#F4F4F8;color:#0b0b12}
+  .slide.light .glow{display:none}
+  .slide.light .eyebrow{color:var(--blue)}
+  .slide.light .body{color:#3a3a46}
+  .slide.light .sub{color:var(--blue);font-weight:600}
+  .slide.light .footer{color:#8a8a96}
+  .slide.light .hl-blue{color:var(--blue)}
+  .divider{height:2px;background:rgba(0,0,0,.12);margin:44px 0}
+  .slide.blue{background:linear-gradient(160deg,var(--blue),var(--violet))}
+  .slide.blue .glow{display:none}
+  .slide.blue .eyebrow{color:#eef}
+  .slide.blue .body{color:#f1f1ff}
+  .ctabtn{display:inline-block;background:#fff;color:#141422;font-weight:700;font-size:38px;padding:26px 52px;border-radius:60px;margin-top:auto;font-family:'Inter',sans-serif}
+  .handle{font-family:'Inter',sans-serif;font-size:30px;color:#fff;margin-top:28px}
+  .swipehint{position:absolute;right:80px;bottom:64px;font-family:'Inter',sans-serif;font-size:26px;color:var(--peri);z-index:5}
+  .srcline{position:absolute;left:92px;bottom:40px;font-family:'Inter',sans-serif;font-size:22px;color:var(--mut);z-index:5;opacity:.92}
+  .slide.blue .srcline{color:#dfe0ff}
+  .slide.light .srcline{color:#7a7a86}
+  .fmtsel{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;padding:8px 10px;border-radius:9px;border:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-white);cursor:pointer}
+  .srcitem{padding:8px 10px;border:1px solid var(--ui-line);border-radius:8px;margin-top:6px;cursor:pointer;font-size:12px;color:var(--ui-white)}
+  .srcitem:hover{border-color:var(--ui-accent)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--ui-surface2);border:1px solid var(--ui-accent);padding:12px 20px;border-radius:10px;font-size:13px;z-index:99;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .btn[disabled],.btn.sm[disabled]{opacity:.32;cursor:default;pointer-events:none}
+  .sizebtns{display:flex;align-items:center;gap:4px;flex:1}
+  .sizebtn{width:22px;height:22px;flex:none;border-radius:6px;border:1px solid var(--ui-line);background:var(--ui-surface);color:var(--ui-white);font-size:13px;line-height:1;cursor:pointer;padding:0}
+  .sizebtn:hover{border-color:var(--ui-accent)}
+  .explist{display:flex;flex-direction:column;gap:6px;max-height:52vh;overflow-y:auto;margin:6px 0 4px}
+  .exprow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--ui-line);border-radius:9px}
+  .exprow input[type=checkbox]{width:auto}
+  .exprow .exmini{width:44px;height:55px;border-radius:5px;overflow:hidden;flex:none;background:var(--ui-surface2);position:relative}
+  .exprow .exmini>div{position:absolute;top:0;left:0;transform-origin:top left}
+  .exprow b{font-size:12px}
+  .exprow span{font-size:11px;color:var(--ui-mut)}
+  .styletag{font-size:11px;color:var(--ui-mut);line-height:1.45;margin:2px 0 10px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><span class="dot"></span> CARRUSELIN <small>· by EVOL</small></div>
+  <span class="activebrand">Marca: <b id="activeBrandName">EVOL</b></span>
+  <button class="btn sm" onclick="openBrands()">Marcas / Cargá tu marca</button>
+  <button class="btn sm grad" onclick="openAI()">Crear carruseles de un solo click</button>
+  <button class="btn sm" onclick="openCopy()">Copy del post</button>
+  <button class="btn sm" onclick="openFonts()">Fuentes</button>
+  <button class="btn sm" onclick="openStyle()">Mi estilo de escritura</button>
+  <button class="btn sm" onclick="saveProject()">Guardar proyecto</button>
+  <button class="btn sm" onclick="openProjects()">Proyectos</button>
+  <select class="fmtsel" id="fmtSel" onchange="setFormat(this.value)" title="Formato del carrusel">
+    <option value="1080x1350">Feed 4:5</option>
+    <option value="1080x1080">Cuadrado 1:1</option>
+    <option value="1080x1920">Historia / TikTok 9:16</option>
+  </select>
+  <button class="btn sm" id="undoBtn" onclick="undo()" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+  <button class="btn sm" id="redoBtn" onclick="redo()" title="Rehacer (Ctrl+Y)">↷ Rehacer</button>
+  <div class="spacer"></div>
+  <button class="btn" onclick="exportCurrent()">Exportar slide PNG</button>
+  <button class="btn" onclick="shareCarousel()" title="Enviar al celular / compartir a Instagram">Enviar al celular</button>
+  <button class="btn grad" onclick="openExport()">Descargar todo (PNG)</button>
+</div>
+<div class="layout">
+  <aside class="rail">
+    <h3>Slides</h3>
+    <div id="thumbs"></div>
+    <div class="addmenu">
+      <button class="btn" onclick="addSlide('portada')">+ Portada</button>
+      <button class="btn" onclick="addSlide('dato')">+ Dato / Año</button>
+      <button class="btn" onclick="addSlide('foto')">+ Con foto</button>
+      <button class="btn" onclick="addSlide('giro')">+ Giro (claro)</button>
+      <button class="btn" onclick="addSlide('cierre')">+ Cierre</button>
+    </div>
+  </aside>
+  <main class="stage"><div class="previewbox" id="previewbox"></div></main>
+  <aside class="guidebar" id="guidebar"></aside>
+  <aside class="editor" id="editor"></aside>
+</div>
+<div class="overlay" id="brandOverlay">
+  <div class="modal">
+    <h2>Marcas</h2>
+    <p class="sub">Cada marca es una skin: paleta, gradiente y notas. Cambiás de marca y el molde se re-tinta al instante.</p>
+    <div class="brandchips" id="brandChips"></div>
+    <div id="brandForm"></div>
+    <div class="modalbtns">
+      <button class="btn ghost" onclick="closeBrands()">Cerrar</button>
+      <button class="btn" onclick="newBrandDraft()">Nueva marca</button>
+      <button class="btn grad" onclick="saveBrand()">Guardar y aplicar</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="aiOverlay">
+  <div class="modal">
+    <h2>Crear con IA</h2>
+    <p class="sub">Contale en tu idioma qué querés. Vos definís el tono, el formato y de dónde salen los datos. Te devuelve los slides armados en el molde, listos para editar.</p>
+    <div class="modalfield"><label>Qué querés crear (hablá libre)</label><textarea id="aiBrief" placeholder="Ej: che, quiero la historia del Palacio Barolo, su obsesión con Dante, los números escondidos en el edificio, el faro, y que cierre con que el tipo nunca lo vio terminado."></textarea></div>
+    <div class="modalfield"><label>Tono de voz y jerga</label><textarea id="aiTone">Rioplatense con voseo. Calmo, autoridad y prueba, sin humo. Nada de urgencia ni escasez. Sin guiones largos.</textarea></div>
+    <div class="modalfield"><label>Formato / estructura</label><textarea id="aiFormat">Docuserie con gancho fuerte en el slide 1 y remate emocional en el último. Una sola palabra resaltada por título. Un dato real por slide.</textarea></div>
+    <div class="modalfield"><label>De dónde saca la info</label>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12px;text-transform:none;letter-spacing:0;color:var(--ui-white);margin-bottom:8px"><input type="checkbox" id="aiWeb" checked style="width:auto"> Buscar en la web datos reales (cero invento)</label>
+      <textarea id="aiSources" placeholder="Opcional: pegá acá tu transcript, notas o datos. Si pegás algo, se usa SOLO esto como fuente."></textarea>
+    </div>
+    <div class="modalfield"><label>Cantidad de slides</label><input id="aiCount" type="number" min="4" max="15" value="10" style="max-width:120px"></div>
+    <div id="aiStatus" class="hint"></div>
+    <div class="modalbtns">
+      <button class="btn ghost" onclick="closeAI()">Cerrar</button>
+      <button class="btn" onclick="copyPrompt()">Copiar prompt</button>
+      <button class="btn grad" onclick="generateAI()">Generar con IA</button>
+    </div>
+    <div class="modalfield" style="margin-top:16px;border-top:1px solid var(--ui-line);padding-top:14px"><label>O pegá un guion o el JSON que te dio Claude y cargalo</label><textarea id="aiPaste" placeholder="Pegá tu guion (separá cada slide con una línea en blanco) o el JSON. Se carga directo en el editor."></textarea><button class="btn sm" onclick="loadFromText()" style="margin-top:8px">Cargar en el editor</button></div>
+  </div>
+</div>
+<div class="overlay" id="fontOverlay">
+  <div class="modal">
+    <h2>Fuentes</h2>
+    <p class="sub">Las de la marca vienen por defecto. Sumá más de Google Fonts por nombre o subí un archivo, y después elegís la fuente en cada texto para armar otro estilo de carrusel.</p>
+    <div class="modalfield"><label>Agregar de Google Fonts (por nombre exacto)</label><div class="imgrow"><input id="gfName" placeholder="Ej: Poppins, Playfair Display, Oswald, Bebas Neue" style="flex:2" onkeydown="if(event.key==='Enter'){addGoogleFont();return false}"><button class="btn" onclick="addGoogleFont()">Agregar</button></div></div>
+    <div class="modalfield"><label>Subir archivo de fuente (.ttf, .otf, .woff2)</label><input type="file" accept=".ttf,.otf,.woff,.woff2" onchange="addFontFile(this.files[0])"></div>
+    <div class="modalfield"><label>Disponibles</label><div class="brandchips" id="fontListBox"></div></div>
+    <div class="modalbtns"><button class="btn ghost" onclick="closeFonts()">Cerrar</button></div>
+  </div>
+</div>
+<div class="overlay" id="projOverlay">
+  <div class="modal">
+    <h2>Proyectos</h2>
+    <p class="sub">Tus carruseles guardados. Se quedan acá aunque cierres la herramienta. Abrí, seguí editando o eliminá.</p>
+    <div class="modalbtns" style="justify-content:flex-start;margin:0 0 14px">
+      <button class="btn" onclick="saveProject()">Guardar el actual</button>
+      <button class="btn ghost" onclick="newBlankProject()">Nuevo en blanco</button>
+    </div>
+    <div id="projList"></div>
+    <div class="modalbtns"><button class="btn ghost" onclick="closeProjects()">Cerrar</button></div>
+  </div>
+</div>
+<div class="overlay" id="copyOverlay">
+  <div class="modal">
+    <h2>Copy del post</h2>
+    <p class="sub">El epígrafe para pegar directo en Instagram. Editalo acá y copialo con un toque, sin salir de Carruselin.</p>
+    <div class="modalfield"><textarea id="copyText" style="min-height:320px"></textarea></div>
+    <div class="modalbtns">
+      <button class="btn ghost" onclick="closeCopy()">Cerrar</button>
+      <button class="btn" onclick="regenCopy()">Regenerar desde los slides</button>
+      <button class="btn grad" onclick="copyPost()">Copiar</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="exportOverlay">
+  <div class="modal">
+    <h2>Descargar carrusel</h2>
+    <p class="sub">Elegí qué slides bajar. Por defecto van todas. Se descargan numeradas, listas para subir.</p>
+    <div class="modalbtns" style="justify-content:flex-start;margin:0 0 10px">
+      <button class="btn sm" onclick="expSelectAll(true)">Marcar todas</button>
+      <button class="btn sm ghost" onclick="expSelectAll(false)">Desmarcar todas</button>
+    </div>
+    <div class="explist" id="expList"></div>
+    <div class="modalbtns">
+      <button class="btn ghost" onclick="closeExport()">Cerrar</button>
+      <button class="btn" onclick="shareSelected()">Enviar seleccionadas al celular</button>
+      <button class="btn grad" onclick="exportSelected()">Descargar seleccionadas</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="styleOverlay">
+  <div class="modal">
+    <h2>Mi estilo de escritura</h2>
+    <p class="sub">Entrená a la IA para que escriba como vos y no con el patrón de Claude. Todo lo que guardes acá se le pasa como ejemplos y reglas cada vez que generás un carrusel. Cuantos más ejemplos reales tuyos sumes, más se parece a tu voz.</p>
+    <div class="modalfield"><label>Reglas de puntuación y ritmo (cómo escribís)</label><textarea id="styleRules" placeholder="Ej: frases cortas. Casi no uso comas, prefiero puntos. Nunca guiones largos. Arranco muchas frases con 'Y'. Voseo siempre. Sin signos de exclamación."></textarea></div>
+    <div class="modalfield"><label>Ejemplos de mi escritura (pegá textos tuyos reales, uno debajo del otro)</label><textarea id="styleExamples" style="min-height:180px" placeholder="Pegá párrafos o captions que hayas escrito vos. Son el molde: de acá saca dónde ponés puntos, comas, cómo cortás las frases, tu vocabulario."></textarea></div>
+    <p class="styletag">Se guarda en este navegador y queda activo para todos los carruseles.</p>
+    <div class="modalbtns">
+      <button class="btn ghost" onclick="closeStyle()">Cerrar</button>
+      <button class="btn" onclick="addCopyAsExample()">Sumar el copy actual como ejemplo</button>
+      <button class="btn grad" onclick="saveStyle()">Guardar estilo</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+/* ---- color helpers ---- */
+function parseHex(h){h=(h||'').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16)||0;return{r:(n>>16)&255,g:(n>>8)&255,b:n&255}}
+function toHex(r,g,b){const f=x=>('0'+Math.max(0,Math.min(255,Math.round(x))).toString(16)).slice(-2);return '#'+f(r)+f(g)+f(b)}
+function hexA(h,a){const{r,g,b}=parseHex(h);return 'rgba('+r+','+g+','+b+','+a+')'}
+function lighten(h,pct){const{r,g,b}=parseHex(h);const t=pct/100;return toHex(r+(255-r)*t,g+(255-g)*t,b+(255-b)*t)}
+function lum(h){const{r,g,b}=parseHex(h);return 0.2126*r+0.7152*g+0.0722*b}
+function sat(h){let{r,g,b}=parseHex(h);r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b);const l=(mx+mn)/2;if(mx===mn)return 0;const d=mx-mn;return l>0.5?d/(2-mx-mn):d/(mx+mn)}
+function isRed(h){const{r,g,b}=parseHex(h);return r>150&&r>g+40&&r>b+40}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function load(k){try{const x=localStorage.getItem(k);return x?JSON.parse(x):null}catch(e){return null}}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+let exportMode=false;
+function hlSpan(word,hl){if(hl&&hl[0]==='#')return '<span class="hl" style="color:'+hl+'">'+word+'</span>';if(hl==='grad')return exportMode?'<span class="hl" style="color:var(--violet)">'+word+'</span>':'<span class="hl hl-grad">'+word+'</span>';return '<span class="hl hl-'+(hl||'blue')+'">'+word+'</span>'}
+function fmt(t,hl){return esc(t).replace(/\n/g,'<br>').replace(/\*([^*]+)\*/g,function(m,w){return hlSpan(w,hl)})}
+function readFile(f){return new Promise(res=>{const r=new FileReader();r.onload=e=>res(e.target.result);r.readAsDataURL(f)})}
+
+/* ---- brands ---- */
+function evolBrand(){return{id:'evol',name:'EVOL',brief:'',formats:'Docuserie multi-slide, dato real, cero data inventada.',base:{void:'#08080C',surface:'#101019',white:'#F2F2F7',mut:'#9A9AAC',accent1:'#2526E8',accent2:'#9A40FF',danger:'#F0674F',gradFrom:'#2526E8',gradTo:'#7B3DFF'}}}
+function demoBrand(){return{id:'cliente-demo',name:'Cliente demo (inmob.)',brief:'',formats:'Autoridad y prueba. Casos reales.',base:{void:'#0C1411',surface:'#12201B',white:'#F3F1EA',mut:'#9BA79F',accent1:'#C9A24B',accent2:'#2E8B6F',danger:'#C6553F',gradFrom:'#C9A24B',gradTo:'#2E8B6F'}}}
+function felipeBrand(){return{id:'felipe',name:'Felipe González Flynn',brief:'Felipe González Flynn. Asesor inmobiliario en CABA y cocreador de Fokio, la plataforma de seguimiento comercial en tiempo real para propietarios vendedores. Posicionamiento: no te vendo el sueño, te cuido la plata. Marca fiduciaria, calma y anti humo: autoridad y prueba, nunca urgencia ni escasez. Arquetipos: El Cuidador (posicionamiento), El Sabio (método), El Rebelde (filo). Fórmula de guion: hook Rebelde que denuncia el humo, cuerpo Sabio que educa con dato real, cierre Cuidador que acompaña. Voz: rioplatense con voseo, primera persona, lenguaje hablado, cero data inventada, la carne son sus casos y números reales. Pruebas de marca: 82% de propiedades vendidas en menos de 4 meses, número 1 en la red Deinmobiliarios, seguimiento en vivo con Fokio, Compromiso Inmobiliario, CUCICBA 7827. Colores: fondo casi negro, texto blanco, verde dinero como acento (crecimiento y plata cuidada), rojo controlado solo para la forma incorrecta en contenido de mitos.',formats:'Mentiras inmobiliarias (forma incorrecta x forma correcta). Casos reales con métricas de Fokio. Hablando a cámara. Docuserie de mercado. Gatillos: autoridad y prueba. Prohibido escasez y urgencia.',base:{void:'#0F1011',surface:'#17181A',white:'#F4F5F3',mut:'#9AA0A2',accent1:'#6FC24A',accent2:'#2C7A46',danger:'#E15B4C',gradFrom:'#6FC24A',gradTo:'#2C7A46'}}}
+let brands=load('evol_brands')||[evolBrand(),demoBrand()];
+[evolBrand(),felipeBrand()].forEach(sb=>{if(!brands.find(b=>b.id===sb.id))brands.push(sb)});
+let activeBrandId='felipe';
+store('evol_brands',brands);store('evol_active',activeBrandId);
+let draft=null;
+function activeBrand(){return brands.find(b=>b.id===activeBrandId)||brands[0]}
+function brandVars(b){const x=b.base;return{void:x.void,surface:x.surface,surface2:lighten(x.surface,7),white:x.white,mut:x.mut,blue:x.accent1,bluelite:lighten(x.accent1,22),violet:x.accent2,peri:lighten(x.accent1,55),danger:x.danger,gradFrom:x.gradFrom,gradTo:x.gradTo}}
+function brandStyle(b){const v=brandVars(b);return 'style="--sw:'+FMT.w+'px;--sh:'+FMT.h+'px;--void:'+v.void+';--surface:'+v.surface+';--surface2:'+v.surface2+';--white:'+v.white+';--mut:'+v.mut+';--blue:'+v.blue+';--blue-lite:'+v.bluelite+';--violet:'+v.violet+';--peri:'+v.peri+';--danger:'+v.danger+';--grad:linear-gradient(118deg,'+v.gradFrom+','+v.gradTo+');--glow1:'+hexA(v.blue,.34)+';--glow2:'+hexA(v.violet,.26)+';--bignum-col:'+hexA(v.bluelite,.10)+';"'}
+function openBrands(){editBrand(activeBrandId);renderChips();document.getElementById('brandOverlay').classList.add('show')}
+function closeBrands(){document.getElementById('brandOverlay').classList.remove('show')}
+function renderChips(){const c=document.getElementById('brandChips');c.innerHTML='';brands.forEach(b=>{const v=brandVars(b);const el=document.createElement('div');el.className='chip'+(b.id===(draft&&draft.id)?' active':'');el.onclick=()=>{editBrand(b.id);renderChips()};el.innerHTML='<span class="dots"><span style="background:'+v.void+'"></span><span style="background:'+v.blue+'"></span><span style="background:'+v.violet+'"></span></span>'+b.name;c.appendChild(el)})}
+function editBrand(id){const b=brands.find(x=>x.id===id);draft=JSON.parse(JSON.stringify(b));renderBrandForm()}
+function newBrandDraft(){draft={id:'m'+Date.now(),name:'Nueva marca',brief:'',formats:'',base:JSON.parse(JSON.stringify(evolBrand().base))};renderBrandForm();renderChips()}
+function cpB(label,key){const val=draft.base[key];return '<div class="colorpick"><label>'+label+'</label><div class="row"><input type="color" value="'+val+'" oninput="draft.base.'+key+'=this.value;this.nextElementSibling.value=this.value"><input type="text" value="'+val+'" oninput="draft.base.'+key+'=this.value"></div></div>'}
+function renderBrandForm(){const f=document.getElementById('brandForm');f.innerHTML='<div class="modalfield"><label>Nombre</label><input value="'+esc(draft.name)+'" oninput="draft.name=this.value"></div>'+'<div class="modalfield"><label>Brief (pegá el brief; detecto los HEX del texto)</label><textarea id="briefText" placeholder="Pegá el brief. Si trae códigos tipo #1A2B3C, los levanto solos.">'+esc(draft.brief)+'</textarea><button class="btn sm" onclick="detectPalette()">Detectar paleta del brief</button></div>'+'<div class="modalfield"><label>Paleta</label><div class="colorgrid">'+cpB('Fondo','void')+cpB('Superficie','surface')+cpB('Texto','white')+cpB('Atenuado','mut')+cpB('Acento 1','accent1')+cpB('Acento 2','accent2')+cpB('Amenaza','danger')+cpB('Gradiente desde','gradFrom')+cpB('Gradiente hasta','gradTo')+'</div></div>'+'<div class="modalfield"><label>Formatos / notas</label><textarea oninput="draft.formats=this.value" placeholder="Ej: docuserie, hablando a camara, POV. Reglas de tono.">'+esc(draft.formats)+'</textarea></div>'+'<button class="btn sm" style="color:#F0674F;border-color:#F0674F" onclick="deleteBrand()">Eliminar esta marca</button>'}
+function deleteBrand(){
+  if(!draft)return;
+  if(brands.length<=1){toast('Tiene que quedar al menos una marca');return}
+  if(!confirm('¿Eliminar la marca "'+draft.name+'"? No se puede deshacer.'))return;
+  brands=brands.filter(b=>b.id!==draft.id);
+  if(activeBrandId===draft.id)activeBrandId=brands[0].id;
+  store('evol_brands',brands);store('evol_active',activeBrandId);
+  draft=JSON.parse(JSON.stringify(activeBrand()));
+  document.getElementById('activeBrandName').textContent=activeBrand().name;
+  renderChips();renderBrandForm();renderPreview();toast('Marca eliminada')
+}
+function detectPalette(){const txt=document.getElementById('briefText').value;draft.brief=txt;const found=(txt.match(/#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})/g)||[]).map(h=>{const p=parseHex(h);return toHex(p.r,p.g,p.b)});const uniq=[...new Set(found)];if(uniq.length<2){toast('No encontré 2+ colores HEX. Cargalos a mano.');return}const byLum=[...uniq].sort((a,b)=>lum(a)-lum(b));const bySat=[...uniq].sort((a,b)=>sat(b)-sat(a));draft.base.void=byLum[0];draft.base.surface=byLum[1]||lighten(byLum[0],8);draft.base.white=byLum[byLum.length-1];draft.base.mut=byLum[Math.floor(byLum.length/2)];draft.base.accent1=bySat[0];draft.base.accent2=bySat[1]||lighten(bySat[0],20);const red=uniq.find(isRed);if(red)draft.base.danger=red;draft.base.gradFrom=draft.base.accent1;draft.base.gradTo=draft.base.accent2;renderBrandForm();renderChips();toast('Detecté '+uniq.length+' colores. Ajustalos si hace falta.')}
+function saveBrand(){if(!draft)return;const i=brands.findIndex(b=>b.id===draft.id);if(i>=0)brands[i]=draft;else brands.push(draft);activeBrandId=draft.id;store('evol_brands',brands);store('evol_active',activeBrandId);document.getElementById('activeBrandName').textContent=activeBrand().name;const m=(draft.brief||'').match(/@[A-Za-z0-9._]{2,}/);if(m){setDefaultHandle(m[0]);slides.forEach(sl=>{if(!sl.handle||sl.handle==='@tucuenta')sl.handle=m[0]})}renderPreview();closeBrands();toast('Marca "'+draft.name+'" aplicada')}
+
+/* ---- slides ---- */
+let slides=[],current=0,uid=1,previewScale=1,imageTray=[];
+let FMT={w:1080,h:1350};
+let srcHits=[];
+/* ---- cuenta de Instagram por defecto (se precarga y se replica) ---- */
+function defaultHandle(){return load('evol_handle')||'@tucuenta'}
+function setDefaultHandle(v){if(v&&v!=='@tucuenta')store('evol_handle',v)}
+/* ---- historial: deshacer / rehacer ---- */
+let history=[],hi=-1,histTimer=null,restoring=false;
+function snapState(){return JSON.stringify({slides:slides,current:current})}
+function seedHist(){history=[snapState()];hi=0;updUndoRedo()}
+function pushHist(){if(restoring)return;const snap=snapState();if(history[hi]===snap)return;history=history.slice(0,hi+1);history.push(snap);if(history.length>80)history.shift();hi=history.length-1;updUndoRedo()}
+function pushHistSoon(){if(restoring)return;clearTimeout(histTimer);histTimer=setTimeout(pushHist,450)}
+function restoreHist(){const st=JSON.parse(history[hi]);restoring=true;slides=st.slides;current=Math.min(st.current,slides.length-1);if(current<0)current=0;restoring=false;renderPreview();renderEditor();updUndoRedo()}
+function undo(){clearTimeout(histTimer);pushHist();if(hi>0){hi--;restoreHist();toast('Deshecho')}else toast('Nada para deshacer')}
+function redo(){if(hi<history.length-1){hi++;restoreHist();toast('Rehecho')}else toast('Nada para rehacer')}
+function updUndoRedo(){const u=document.getElementById('undoBtn'),r=document.getElementById('redoBtn');if(u)u.disabled=hi<=0;if(r)r.disabled=hi>=history.length-1}
+function setFormat(v){const p=v.split('x');FMT={w:parseInt(p[0]),h:parseInt(p[1])};renderPreview();renderEditor()}
+const TYPE_LABEL={portada:'Portada',dato:'Dato / Año',foto:'Con foto',giro:'Giro (claro)',cierre:'Cierre'};
+function demoData(){return[
+  {id:uid++,type:'portada',eyebrow:'BUENOS AIRES OCULTA · EL PALACIO BAROLO',title:'En pleno Buenos Aires hay un edificio que es la *Divina Comedia* hecha de cemento.',sub:'La historia del Palacio Barolo.',handle:'@tucuenta',hl:'violet',image:'',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'foto',eyebrow:'1923 · EL ORIGEN',image:'',title:'Un empresario y un arquitecto *obsesionado.*',body:'Mario Palanti lo construyó para Luis Barolo. Se inauguró en 1923, y Barolo murió antes de verlo terminado.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'dato',eyebrow:'EL CONCEPTO',title:'No se inspira en Dante. Es un *Danteum.*',body:'Palanti lo diseñó siguiendo, alegóricamente, la Divina Comedia. Tres partes: Infierno, Purgatorio y Cielo.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'foto',eyebrow:'EL INFIERNO',image:'',title:'Se entra por el *Infierno.*',body:'El pasaje central tiene 9 bóvedas de acceso con 14 citas en latín. Arranca cargado de bestias fantásticas.',hl:'red',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'dato',eyebrow:'LOS NÚMEROS',bignum:'100',title:'*100 metros* de alto. 100 cantos tiene el poema.',body:'22 pisos, como las 22 estrofas de los versos. La planta se trazó con la sección áurea. Nada es casualidad.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'dato',eyebrow:'EL PURGATORIO',title:'Del piso 1 al 14, el *Purgatorio.*',body:'Los 7 pecados capitales están representados cada dos pisos, subiendo hacia la Torre del Barolo.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'foto',eyebrow:'EL ASCENSO',image:'',title:'Y la decoración se va *limpiando.*',body:'Cuanto más subís, más se aclara todo. De las bestias del Infierno a la luz del Paraíso.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'foto',eyebrow:'EL PARAÍSO',image:'',title:'Arriba de todo, la *luz divina.*',body:'En la cúpula, a 100 metros, un faro de 300.000 bujías simboliza a Dios. La cúpula, con reminiscencias hindúes, recuerda el amor de Dante y Beatriz.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'dato',eyebrow:'EL DETALLE IMPOSIBLE',title:'Y algo que no se puede *inventar.*',body:'Los primeros días de junio, a las 19:45, la Cruz del Sur se alinea sobre el faro. Arquitectura esotérica pura.',hl:'violet',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'foto',eyebrow:'EL RÉCORD',image:'',title:'Fue el más alto de *Buenos Aires.*',body:'Pionero del hormigón armado, reinó hasta 1935, cuando lo superó el Kavanagh.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'dato',eyebrow:'EL GEMELO',title:'Y tiene un *gemelo* del otro lado del río.',body:'El mismo arquitecto levantó el Palacio Salvo en Montevideo, que con 105 metros lo superaba en altura.',hl:'blue',sourceLabel:'Wikipedia',showSource:false},
+  {id:uid++,type:'cierre',eyebrow:'HOY',title:'Sigue de pie en *Avenida de Mayo.*',body:'Monumento Histórico Nacional desde 1997. Un poema de cien metros que casi nadie mira dos veces.',cta:'Guardá este post',handle:'@tucuenta',hl:'blue',sourceLabel:'Wikipedia',showSource:false}
+]}
+function blank(type){const b={id:uid++,type,eyebrow:'EYEBROW',title:'Título con una *palabra* fuerte.',body:'',sub:'',bignum:'',image:'',bgColor:'',cta:'Guardá este post',handle:defaultHandle(),hl:'blue',imgX:0,imgY:0,imgScale:1,overlay:(type==='portada'||type==='foto'),overlayColor:'',overlayInt:65,arrowColor:''};
+  if(type==='dato'){b.body='Cuerpo con el dato real que sostiene la afirmación.';b.bignum='2024'}
+  if(type==='foto'){b.body='Cuerpo sobre la foto. Acá va el dato duro.'}
+  if(type==='giro'){b.sub='Subtítulo que remata el giro.';b.body='Contexto del giro narrativo.'}
+  if(type==='cierre'){b.body='CTA de cierre. Invitá a guardar o comentar.'}
+  return b}
+function imgTransform(s){return 'translate(-50%,-50%) translate('+(s.imgX||0)+'px,'+(s.imgY||0)+'px) scale('+(s.imgScale||1)+')'}
+function overlayBg(s,bv){
+  if(s.overlay===false)return 'none';
+  const int=(s.overlayInt!=null?s.overlayInt:65);
+  if(int<=0)return 'none';
+  const col=s.overlayColor||bv.void;
+  const a=Math.min(1,int/100);              // la intensidad ES la opacidad del borde: en 0 no se ve nada
+  const strong=hexA(col,a);                  // borde teñido según intensidad (nunca un salto a color pleno)
+  const tp=hexA(col,0);                       // transparente del MISMO color (evita la línea negra)
+  const start=Math.max(0,100-int);
+  const dir=s.overlayDir||(s.type==='portada'?'arriba':'abajo');
+  if(dir==='radial')return 'radial-gradient(circle at 50% 60%, '+tp+' '+start+'%, '+strong+' 118%)';
+  if(dir==='centro'){const t=Math.min(48,int*0.45);return 'linear-gradient(to bottom, '+strong+' 0%, '+tp+' '+t+'%, '+tp+' '+(100-t)+'%, '+strong+' 100%)'}
+  const m={abajo:'to bottom',arriba:'to top',izquierda:'to left',derecha:'to right'};
+  return 'linear-gradient('+(m[dir]||'to bottom')+', '+tp+' '+start+'%, '+strong+' 100%)';
+}
+/* Capa de fondo universal: imagen y/o color de fondo y/o degradé, para CUALQUIER tipo de slide */
+function slideBgLayer(s,bv){
+  const ovOn = s.overlay===false ? false : (s.overlay===true ? true : !!s.image);
+  const needImg=(s.type==='portada'||s.type==='foto');
+  const bgcol = s.bgColor?('background:'+s.bgColor+';'):'';
+  if(!s.image && !s.bgColor && !ovOn && !needImg) return '';
+  if(!s.image && !s.bgColor && needImg) return '<div class="photo photo-empty" style="top:0;left:0;right:0;bottom:0;height:100%;z-index:0">'+(s.type==='portada'?'imagen (opcional)':'subí o pegá una imagen')+'</div>';
+  let inner='';
+  if(s.image) inner+='<img class="ph" crossorigin="anonymous" draggable="false" src="'+s.image+'" style="transform:'+imgTransform(s)+'">';
+  if(ovOn) inner+='<div class="ov" style="background:'+overlayBg(s,bv)+'"></div>';
+  return '<div class="photo" style="top:0;left:0;right:0;bottom:0;height:100%;z-index:0;'+bgcol+'">'+inner+'</div>';
+}
+
+const FSBASE={eyebrow:26,title:112,'title sm':92,sub:34,body:40,footer:24,swipehint:26,ctabtn:38,handle:30};
+function mv(baseClass,key,s,extra){
+  const p=(s.pos&&s.pos[key])||{x:0,y:0};
+  let st=(extra?extra+';':'')+'transform:translate('+p.x+'px,'+p.y+'px)';
+  if(s.colors&&s.colors[key])st+=';color:'+s.colors[key];
+  const mult=(s.sizes&&s.sizes[key]),base=FSBASE[baseClass];
+  if(mult&&mult!==1&&base)st+=';font-size:'+Math.round(base*mult)+'px';
+  if(s.fonts&&s.fonts[key])st+=";font-family:'"+s.fonts[key]+"'";
+  return 'class="'+baseClass+' mv" data-mv="'+key+'" style="'+st+'"';
+}
+function slideHTML(s,index,total){
+  const bs=brandStyle(activeBrand());const bv=brandVars(activeBrand());
+  const src=(s.showSource!==false&&s.sourceLabel)?'<div class="srcline">Fuente: '+esc(s.sourceLabel)+'</div>':'';
+  const bg=slideBgLayer(s,bv);
+  const eb=(extra)=>'<div '+mv('eyebrow','eyebrow',s,extra)+'><span class="dot"></span>'+esc(s.eyebrow)+'</div>';
+  if(s.type==='portada'){
+    const arrow=s.arrowColor||bv.peri;
+    return '<div class="slide" '+bs+'>'+bg+'<div class="glow"></div><div class="pad">'+eb()+'<div '+mv('title','title',s,'margin-top:26px')+'>'+fmt(s.title,s.hl)+'</div>'+(s.sub?'<div '+mv('sub','sub',s)+'>'+fmt(s.sub,s.hl)+'</div>':'')+'<div style="flex:1"></div><div '+mv('footer','footer',s)+'>'+esc(s.handle||'')+'</div></div>'+src+'<div '+mv('swipehint','swipe',s,'color:'+arrow)+'>Deslizá →</div></div>';
+  }
+  if(s.type==='dato'){
+    return '<div class="slide" '+bs+'>'+bg+'<div class="glow"></div>'+(s.bignum?'<div class="bignum" style="'+(s.colors&&s.colors.bignum?'color:'+s.colors.bignum+';':'')+(s.sizes&&s.sizes.bignum&&s.sizes.bignum!==1?'font-size:'+Math.round(640*s.sizes.bignum)+'px;':'')+(s.fonts&&s.fonts.bignum?"font-family:'"+s.fonts.bignum+"';":'')+'">'+esc(s.bignum)+'</div>':'')+'<div class="pad">'+eb()+'<div style="flex:1"></div><div '+mv('title','title',s)+'>'+fmt(s.title,s.hl)+'</div>'+(s.body?'<div '+mv('body','body',s)+'>'+fmt(s.body,s.hl)+'</div>':'')+'<div style="flex:.4"></div></div>'+src+'</div>';
+  }
+  if(s.type==='foto'){
+    return '<div class="slide" '+bs+'>'+bg+'<div class="glow"></div><div class="pad" style="justify-content:flex-end">'+eb('position:absolute;top:96px;left:92px')+'<div '+mv('title sm','title',s)+'>'+fmt(s.title,s.hl)+'</div>'+(s.body?'<div '+mv('body','body',s)+'>'+fmt(s.body,s.hl)+'</div>':'')+'</div>'+src+'</div>';
+  }
+  if(s.type==='giro'){
+    return '<div class="slide light" '+bs+'>'+bg+'<div class="pad">'+eb()+'<div style="flex:.6"></div><div '+mv('title','title',s)+'>'+fmt(s.title,s.hl)+'</div>'+(s.sub?'<div '+mv('sub','sub',s)+'>'+fmt(s.sub,s.hl)+'</div>':'')+'<div class="divider"></div>'+(s.body?'<div '+mv('body','body',s)+'>'+fmt(s.body,s.hl)+'</div>':'')+'<div style="flex:1"></div></div>'+src+'</div>';
+  }
+  if(s.type==='cierre'){
+    return '<div class="slide blue" '+bs+'>'+bg+'<div class="pad">'+eb()+'<div style="flex:.5"></div><div '+mv('title','title',s)+'>'+fmt(s.title,s.hl)+'</div>'+(s.body?'<div '+mv('body','body',s)+'>'+fmt(s.body,s.hl)+'</div>':'')+'<div style="flex:1"></div><div style="display:flex;align-items:flex-end;justify-content:space-between"><span '+mv('ctabtn','cta',s)+'>'+esc(s.cta||'Guardá este post')+'</span><span '+mv('handle','handle',s)+'>'+esc(s.handle||'')+'</span></div></div>'+src+'</div>';
+  }
+  return '<div class="slide" '+bs+'></div>';
+}
+function renderPreview(){
+  const box=document.getElementById('previewbox');const total=slides.length;
+  if(total===0){box.innerHTML='<div style="padding:60px;color:var(--ui-mut)">No hay slides. Agregá uno.</div>';renderThumbs();return}
+  const s=slides[current];const maxH=Math.min(680,window.innerHeight-150);previewScale=maxH/FMT.h;
+  box.style.width=(FMT.w*previewScale)+'px';box.style.height=(FMT.h*previewScale)+'px';
+  box.innerHTML='<div style="transform:scale('+previewScale+');transform-origin:top left">'+slideHTML(s,current,total)+'</div>';
+  box.insertAdjacentHTML('beforeend','<div class="guideV" id="guideV"></div><div class="guideH" id="guideH"></div>');
+  attachImgDrag();attachTextDrag();renderThumbs();renderGuide();
+}
+function attachTextDrag(){
+  const s=slides[current];if(s.locked)return;
+  const box=document.getElementById('previewbox');
+  const gV=document.getElementById('guideV'),gH=document.getElementById('guideH');
+  document.querySelectorAll('#previewbox .mv').forEach(el=>{
+    const key=el.getAttribute('data-mv');let dr=false,sx,sy,ox,oy;
+    el.addEventListener('pointerdown',e=>{dr=true;try{el.setPointerCapture(e.pointerId)}catch(x){}sx=e.clientX;sy=e.clientY;const p=(s.pos&&s.pos[key])||{x:0,y:0};ox=p.x;oy=p.y;e.preventDefault();e.stopPropagation()});
+    el.addEventListener('pointermove',e=>{
+      if(!dr)return;if(!s.pos)s.pos={};
+      let nx=ox+(e.clientX-sx)/previewScale,ny=oy+(e.clientY-sy)/previewScale;
+      el.style.transform='translate('+nx+'px,'+ny+'px)';
+      const gr=box.getBoundingClientRect(),er=el.getBoundingClientRect();
+      const elCX=er.left+er.width/2-gr.left,elCY=er.top+er.height/2-gr.top;
+      const cX=gr.width/2,cY=gr.height/2,thr=7;
+      const snapX=Math.abs(elCX-cX)<thr,snapY=Math.abs(elCY-cY)<thr;
+      if(snapX)nx+=(cX-elCX)/previewScale;
+      if(snapY)ny+=(cY-elCY)/previewScale;
+      if(snapX||snapY)el.style.transform='translate('+nx+'px,'+ny+'px)';
+      s.pos[key]={x:nx,y:ny};
+      if(gV)gV.classList.toggle('on',snapX);if(gH)gH.classList.toggle('on',snapY);
+    });
+    const end=()=>{if(!dr)return;dr=false;if(gV)gV.classList.remove('on');if(gH)gH.classList.remove('on');renderThumbs();pushHist()};
+    el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  });
+}
+function resetTextPos(){slides[current].pos={};pushHist();renderPreview();renderEditor()}
+function attachImgDrag(){
+  const img=document.querySelector('#previewbox .ph');if(!img)return;const s=slides[current];if(s.locked)return;let dr=false,sx,sy,ox,oy;
+  img.style.cursor='grab';
+  img.addEventListener('pointerdown',e=>{dr=true;try{img.setPointerCapture(e.pointerId)}catch(x){}sx=e.clientX;sy=e.clientY;ox=s.imgX||0;oy=s.imgY||0;img.style.cursor='grabbing';e.preventDefault()});
+  img.addEventListener('pointermove',e=>{if(!dr)return;s.imgX=ox+(e.clientX-sx)/previewScale;s.imgY=oy+(e.clientY-sy)/previewScale;img.style.transform=imgTransform(s)});
+  const end=()=>{if(!dr)return;dr=false;img.style.cursor='grab';renderThumbs();pushHist()};
+  img.addEventListener('pointerup',end);img.addEventListener('pointercancel',end);
+  img.addEventListener('wheel',e=>{e.preventDefault();const d=e.deltaY<0?0.06:-0.06;s.imgScale=Math.min(4,Math.max(0.3,(s.imgScale||1)+d));img.style.transform=imgTransform(s);const sl=document.getElementById('sizeSlider');if(sl)sl.value=s.imgScale;pushHistSoon();renderThumbs()},{passive:false});
+}
+function renderThumbs(){const t=document.getElementById('thumbs');const rail=t?t.closest('.rail'):null;const railSc=rail?rail.scrollTop:0;const total=slides.length;t.innerHTML='';slides.forEach((s,i)=>{const d=document.createElement('div');d.className='thumb'+(i===current?' active':'')+(s.locked?' locked':'');d.style.aspectRatio=FMT.w+'/'+FMT.h;d.onclick=()=>{current=i;renderPreview();renderEditor()};const sc=(t.clientWidth-2)/FMT.w||0.16;d.innerHTML='<span class="num">'+(i+1)+'</span>'+(s.locked?'<span class="lock">🔒</span>':'')+'<button class="del" title="Borrar slide" onclick="event.stopPropagation();delSlide('+i+')">×</button>'+'<div class="mini" style="width:'+FMT.w+'px;height:'+FMT.h+'px;transform:scale('+sc+')">'+slideHTML(s,i,total)+'</div>';t.appendChild(d)});if(rail)rail.scrollTop=railSc}
+
+function field(label,key,type){const s=slides[current];const val=esc(s[key]||'');if(type==='textarea')return '<div class="field"><label>'+label+'</label><textarea oninput="upd(\''+key+'\',this.value)">'+val+'</textarea></div>';return '<div class="field"><label>'+label+'</label><input value="'+val+'" oninput="upd(\''+key+'\',this.value)"></div>'}
+function stepsFor(s){
+  const needImg=(s.type==='portada'||s.type==='foto');
+  const placeholder='Título con una *palabra* fuerte.';
+  const textDone=!!(s.title && s.title!==placeholder && s.title!=='');
+  const steps=[
+    {id:'sec-texto',label:'Escribí el texto (título y cuerpo)',done:textDone},
+    {id:'sec-fuente',label:'Verificá la fuente del dato',done:!!s.sourceUrl}
+  ];
+  if(needImg){
+    steps.push({id:'sec-imagen',label:'Poné la imagen',done:!!s.image});
+    steps.push({id:'sec-imagen',label:'Confirmá que la imagen dice lo mismo que el texto',done:!s.image?false:!!s.coherenceOk});
+  }
+  steps.push({id:'sec-estilo',label:'Ajustá color y degradé (opcional)',done:true,soft:true});
+  steps.push({id:'sec-lock',label:'Bloqueá el slide cuando esté listo',done:!!s.locked});
+  return steps;
+}
+function guideHTML(s){
+  const steps=stepsFor(s);
+  const next=steps.find(st=>!st.done&&!st.soft);
+  const readyCount=slides.filter(slideReady).length;
+  const allReady=carouselReady();
+  const fmtLabel=(document.getElementById('fmtSel')&&document.getElementById('fmtSel').selectedOptions[0])?document.getElementById('fmtSel').selectedOptions[0].text:'Feed 4:5';
+  let h='<div class="guide"><div class="guidehead">Guía paso a paso</div><div class="guidesub">Marca: '+esc(activeBrand().name)+'<br>Formato: '+fmtLabel+' · '+slides.length+' slides</div>';
+  h+=slideReady(s)?'<div class="readybadge ok">Este slide está listo</div>':'<div class="readybadge no">Este slide tiene pasos pendientes</div>';
+  if(next)h+='<div class="gnext">Siguiente paso: <b>'+next.label+'</b></div>';
+  else h+='<div class="gnext">Este slide está completo.</div>';
+  h+='<ol class="gsteps">'+steps.map(st=>'<li class="gstep'+(st.done?' done':'')+'" onclick="jump(\''+st.id+'\')"><span class="gcheck">✓</span><span class="gl">'+st.label+'</span></li>').join('')+'</ol>';
+  h+='<div class="gprog">Carrusel: '+readyCount+' de '+slides.length+' slides listos.<br>'+(allReady?'Listo para descargar.':'No podés descargar hasta completar todos.')+'</div></div>';
+  return h;
+}
+function jump(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
+function textKeys(t){if(t==='portada')return['eyebrow','title','sub','footer','swipe'];if(t==='dato')return['eyebrow','title','body','bignum'];if(t==='foto')return['eyebrow','title','body'];if(t==='giro')return['eyebrow','title','sub','body'];if(t==='cierre')return['eyebrow','title','body','cta','handle'];return['eyebrow','title','body']}
+function defColor(k,bv,s){if(k==='eyebrow')return bv.peri;if(k==='sub')return bv.mut;if(k==='body')return bv.white;if(k==='footer')return bv.mut;if(k==='swipe')return s.arrowColor||bv.peri;if(k==='bignum')return bv.bluelite;if(k==='cta')return '#141422';if(k==='handle')return '#ffffff';return bv.white}
+function renderColors(s){
+  const bv=brandVars(activeBrand());
+  const L={eyebrow:'Eyebrow (arriba)',title:'Título',sub:'Subtítulo',body:'Cuerpo',footer:'Cuenta (abajo)',swipe:'Deslizá',bignum:'Número de fondo',cta:'Texto del botón',handle:'Cuenta'};
+  let h='<div class="seclabel">Colores de texto</div><p class="hint">Cambiá el color de cada texto. Por defecto usa el de la marca. Sirve cuando la imagen no pega con el color y el texto se pierde.</p>';
+  textKeys(s.type).forEach(k=>{const eff=(s.colors&&s.colors[k])||defColor(k,bv,s);
+    h+='<div class="colorpick" style="margin-bottom:8px"><label>'+L[k]+'</label><div class="row"><input type="color" value="'+eff+'" oninput="setColor(\''+k+'\',this.value)"><input type="text" value="'+eff+'" oninput="setColor(\''+k+'\',this.value)"><a href="#" onclick="resetColor(\''+k+'\');return false" class="hint" style="color:var(--ui-accent);white-space:nowrap;margin-left:8px">marca</a></div></div>';});
+  return h;
+}
+function setColor(k,v){const s=slides[current];if(!s.colors)s.colors={};s.colors[k]=v;pushHistSoon();renderPreview()}
+function resetColor(k){const s=slides[current];if(s.colors)s.colors[k]='';pushHist();renderPreview();renderEditor()}
+function textKeysInit(){}
+function tfield(label,key,type,ck){
+  const s=slides[current];const val=esc(s[key]||'');
+  const input=type==='textarea'?'<textarea oninput="upd(\''+key+'\',this.value)">'+val+'</textarea>':'<input value="'+val+'" oninput="upd(\''+key+'\',this.value)">';
+  let h='<div class="field"><label>'+label+'</label>'+input;
+  if(ck)h+=colorRow(ck,s)+sizeRow(ck,s)+fontRow(ck,s);
+  h+='</div>';return h;
+}
+function colorRow(k,s){const bv=brandVars(activeBrand());const eff=(s.colors&&s.colors[k])||defColor(k,bv,s);
+  return '<div class="colorunder"><span class="clab">color</span><input type="color" value="'+eff+'" oninput="setColor(\''+k+'\',this.value)"><input type="text" value="'+eff+'" oninput="setColor(\''+k+'\',this.value)"><a href="#" class="cmarca" onclick="resetColor(\''+k+'\');return false">marca</a></div>';
+}
+function sizeRow(k,s){const mult=(s.sizes&&s.sizes[k])||1;return '<div class="colorunder"><span class="clab">tamaño</span><button class="sizebtn" title="Achicar" onclick="stepSize(\''+k+'\',-0.05)">−</button><input type="range" min="0.5" max="2.2" step="0.05" value="'+mult+'" oninput="setSize(\''+k+'\',this.value,this)" style="flex:1;accent-color:var(--ui-accent)"><button class="sizebtn" title="Agrandar" onclick="stepSize(\''+k+'\',0.05)">+</button><span class="szval">'+Math.round(mult*100)+'%</span></div>';}
+function stepSize(k,d){const s=slides[current];if(!s.sizes)s.sizes={};const cur=s.sizes[k]||1;const v=Math.min(2.2,Math.max(0.5,Math.round((cur+d)*100)/100));s.sizes[k]=v;pushHist();renderPreview();renderEditor()}
+function fontRow(k,s){const def=(k==='bignum')?'Newsreader':'Inter';const cur=(s.fonts&&s.fonts[k])||def;return '<div class="colorunder"><span class="clab">fuente</span><select class="fontsel" onchange="setFont(\''+k+'\',this.value)">'+fontList.map(f=>'<option '+(cur===f?'selected':'')+'>'+esc(f)+'</option>').join('')+'</select><a href="#" class="cmarca" onclick="openFonts();return false">+ sumar</a></div>';}
+function setSize(k,v,el){const s=slides[current];if(!s.sizes)s.sizes={};s.sizes[k]=parseFloat(v);const sz=el&&el.parentElement&&el.parentElement.querySelector('.szval');if(sz)sz.textContent=Math.round(v*100)+'%';pushHistSoon();renderPreview()}
+function setFont(k,v){const s=slides[current];if(!s.fonts)s.fonts={};s.fonts[k]=v;pushHist();renderPreview()}
+/* ---- fondo + degradé (todos los tipos de slide) ---- */
+function bgBlock(){
+  const s=slides[current];const bv=brandVars(activeBrand());
+  const oc=s.overlayColor||bv.void;const bgc=s.bgColor||'';
+  const dir=s.overlayDir||(s.type==='portada'?'arriba':'abajo');
+  const dirs=[['abajo','abajo'],['arriba','arriba'],['centro','centro (difumina arriba y abajo)'],['izquierda','izquierda'],['derecha','derecha'],['radial','radial (centro suave)']];
+  let h='<div class="seclabel" id="sec-fondo">Fondo y degradé</div>';
+  h+='<div class="field"><label>Color de fondo de la slide</label><div class="colorpick"><div class="row"><input type="color" value="'+(bgc||bv.void)+'" oninput="upd(\'bgColor\',this.value)"><input type="text" value="'+esc(bgc)+'" placeholder="por defecto (marca)" oninput="upd(\'bgColor\',this.value)"></div></div><a href="#" class="hint" style="color:var(--ui-accent)" onclick="upd2(\'bgColor\',\'\');return false">usar el fondo de la marca</a></div>';
+  h+='<div class="field"><label>Degradé sobre la slide</label>'+
+    '<label style="text-transform:none;letter-spacing:0;color:var(--ui-white);font-size:12px;display:flex;align-items:center;gap:8px;margin-bottom:8px"><input type="checkbox" '+(s.overlay!==false?'checked':'')+' onchange="upd2(\'overlay\',this.checked)" style="width:auto"> Activar degradé</label>'+
+    '<div class="colorpick" style="margin-bottom:6px"><div class="row"><input type="color" value="'+oc+'" oninput="upd(\'overlayColor\',this.value)"><input type="text" value="'+oc+'" oninput="upd(\'overlayColor\',this.value)"></div></div>'+
+    '<a href="#" class="hint" style="color:var(--ui-accent)" onclick="upd2(\'overlayColor\',\'\');return false">usar color de la marca</a>'+
+    '<label style="margin-top:10px">Dirección</label><select onchange="upd(\'overlayDir\',this.value)">'+dirs.map(function(o){return '<option value="'+o[0]+'" '+(dir===o[0]?'selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>'+
+    '<label style="margin-top:10px">Intensidad (en 0 no se ve)</label><input type="range" min="0" max="100" step="1" value="'+(s.overlayInt!=null?s.overlayInt:65)+'" oninput="upd(\'overlayInt\',parseInt(this.value))">'+
+    '<p class="hint">Da legibilidad al texto o difumina el borde de la imagen. Dirección <b>centro</b> funde la imagen con el fondo arriba y abajo.</p></div>';
+  return h;
+}
+/* ---- reuso de la fuente del dato ---- */
+function applySourceToAll(){const s=slides[current];slides.forEach(sl=>{sl.sourceLabel=s.sourceLabel;sl.sourceUrl=s.sourceUrl;sl.showSource=s.showSource});pushHist();renderPreview();renderEditor();toast('Fuente aplicada a todas las slides')}
+function applyFirstSource(){const f=slides[0];if(!f)return;const s=slides[current];s.sourceLabel=f.sourceLabel;s.sourceUrl=f.sourceUrl;s.showSource=f.showSource;pushHist();renderPreview();renderEditor();toast('Traje la fuente del primer slide')}
+/* ---- mi estilo de escritura (entrenamiento por ejemplos) ---- */
+function styleData(){return load('evol_style')||{rules:'',examples:''}}
+function openStyle(){const d=styleData();document.getElementById('styleRules').value=d.rules||'';document.getElementById('styleExamples').value=d.examples||'';document.getElementById('styleOverlay').classList.add('show')}
+function closeStyle(){document.getElementById('styleOverlay').classList.remove('show')}
+function saveStyle(){const d={rules:document.getElementById('styleRules').value,examples:document.getElementById('styleExamples').value};store('evol_style',d);closeStyle();toast('Estilo guardado. La IA lo va a imitar.')}
+function addCopyAsExample(){const ex=document.getElementById('styleExamples');const cur=(postCopy||'').trim();if(!cur){toast('No hay copy todavía. Generá o escribí el copy primero.');return}ex.value=(ex.value.trim()?ex.value.trim()+'\n\n':'')+cur;toast('Copy sumado como ejemplo. Acordate de Guardar.')}
+function styleBlock(){const d=styleData();if(!d.rules&&!d.examples)return '';let p='\n\nESTILO DE REDACCIÓN DEL AUTOR (imitá EXACTAMENTE la FORMA: dónde pone puntos y comas, largo y ritmo de las frases, vocabulario. Copiá la forma, NO el contenido de los ejemplos):';if(d.rules)p+='\nReglas: '+d.rules;if(d.examples)p+='\nEjemplos reales escritos por el autor:\n'+d.examples;return p}
+/* ---- fuentes ---- */
+let fontList=['Inter','Newsreader'];
+function openFonts(){document.getElementById('fontOverlay').classList.add('show');renderFontList()}
+function closeFonts(){document.getElementById('fontOverlay').classList.remove('show')}
+function renderFontList(){document.getElementById('fontListBox').innerHTML=fontList.map(f=>'<span class="chip" style="font-family:\''+f.replace(/'/g,'')+'\'">'+esc(f)+'</span>').join('')}
+function addGoogleFont(){const name=(document.getElementById('gfName').value||'').trim();if(!name)return;if(!fontList.includes(name)){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(name)+':ital,wght@0,400;0,600;0,700;0,800;1,400&display=swap';document.head.appendChild(l);fontList.push(name)}document.getElementById('gfName').value='';renderFontList();renderEditor();toast('Fuente agregada: '+name)}
+function addFontFile(file){if(!file)return;const url=URL.createObjectURL(file);const name=file.name.replace(/\.[^.]+$/,'').replace(/[^A-Za-z0-9 ]/g,'').trim()||'Custom';try{const ff=new FontFace(name,'url('+url+')');ff.load().then(f=>{document.fonts.add(f);if(!fontList.includes(name))fontList.push(name);renderFontList();renderEditor();renderPreview();toast('Fuente cargada: '+name)}).catch(()=>toast('No pude cargar esa fuente'))}catch(e){toast('No pude cargar esa fuente')}}
+/* ---- copy automático ---- */
+function makeHashtags(){
+  const stop=new Set(['La','El','Un','Una','Los','Las','Y','En','De','Del','Para','Pero','Este','Esta','Estos','Estas','Hoy','Se','Su','Con','Como','Si','Que','No','Ni','Al','Lo','Fue','Es','Desde','Cada','Todo','Todos','Ahora','Sin','Por','Mas','Más','Nunca','Aunque','Cuando','Donde']);
+  const text=slides.map(s=>((s.title||'').replace(/\*/g,''))+'. '+(s.body||'')).join('. ');
+  const rx=/([A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,}(?:\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2,})*)/g;
+  const counts={};let m;
+  while((m=rx.exec(text))){const phrase=m[1].split(/\s+/).filter(w=>!stop.has(w)).join(' ');if(phrase.length<4)continue;counts[phrase]=(counts[phrase]||0)+(phrase.indexOf(' ')>0?2:1)}
+  const arr=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]||b.length-a.length);
+  const tags=[];
+  for(const p of arr){const tag='#'+p.split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join('');if(!tags.includes(tag))tags.push(tag);if(tags.length>=3)break}
+  if(tags.length<3&&slides[0]){(slides[0].eyebrow||'').split('·').forEach(part=>{const clean=part.trim().split(/\s+/).filter(w=>w.length>2&&!stop.has(w.charAt(0)+w.slice(1).toLowerCase()));if(clean.length){const tag='#'+clean.map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join('');if(!tags.includes(tag)&&tags.length<3)tags.push(tag)}})}
+  return tags.slice(0,3);
+}
+function generateCopy(){
+  if(!slides.length)return;
+  const strip=t=>(t||'').replace(/\*/g,'');
+  const portada=slides.find(s=>s.type==='portada')||slides[0];
+  const cierre=slides.slice().reverse().find(s=>s.type==='cierre');
+  const hook=strip(portada.title)+(portada.sub?' '+strip(portada.sub):'');
+  const mids=slides.filter(s=>s!==portada&&s!==cierre&&s.body).map(s=>strip(s.body));
+  const story=mids.slice(0,3).join(' ');
+  const close=cierre?strip(cierre.body):'Guardá este post.';
+  const tags=makeHashtags().join(' ');
+  postCopy=hook+'\n\n'+story+'\n\n'+close+(tags?'\n\n'+tags:'');
+}
+function regenCopy(){generateCopy();const t=document.getElementById('copyText');if(t)t.value=postCopy;toast('Copy regenerado desde los slides')}
+function slideReady(s){
+  const needImg=(s.type==='portada'||s.type==='foto');
+  const textDone=!!(s.title&&s.title!=='Título con una *palabra* fuerte.'&&s.title!=='');
+  if(!textDone)return false;
+  if(needImg){if(!s.image)return false;if(!s.coherenceOk)return false}
+  if(!s.locked)return false;
+  return true;
+}
+function carouselReady(){return slides.length>0&&slides.every(slideReady)}
+function firstIncomplete(){for(let i=0;i<slides.length;i++){if(!slideReady(slides[i]))return i}return -1}
+function renderGuide(){const bar=document.getElementById('guidebar');if(!bar)return;if(slides.length===0){bar.innerHTML='<div class="guide"><div class="guidehead">Guía paso a paso</div><p class="hint">Agregá un slide para empezar.</p></div>';return}bar.innerHTML=guideHTML(slides[current])}
+function renderEditor(){
+  renderGuide();
+  const e=document.getElementById('editor');
+  if(slides.length===0){e.innerHTML='<h3>Editor</h3><p class="hint">Agregá un slide.</p>';return}
+  const s=slides[current];const locked=!!s.locked;
+  let html='<h3>Editor</h3><span class="typetag">'+TYPE_LABEL[s.type]+' · slide '+(current+1)+'</span>';
+  if(locked){html+='<div class="lockrow" style="margin-top:12px"><button class="btn sm" onclick="toggleLock()">🔓 Desbloquear slide</button></div><p class="hint">Slide bloqueado y protegido. Desbloqueá para editarlo.</p>';e.innerHTML=html;return}
+  html+='<div class="seclabel" id="sec-texto">Textos</div>';
+  html+=tfield('Eyebrow (arriba)','eyebrow',null,'eyebrow');
+  html+=tfield('Título','title','textarea','title');
+  if(s.type==='portada'||s.type==='giro')html+=tfield('Subtítulo','sub','textarea','sub');
+  if(s.type==='dato')html+=tfield('Número de fondo','bignum',null,'bignum');
+  if(s.type==='dato'||s.type==='foto'||s.type==='giro'||s.type==='cierre')html+=tfield('Cuerpo','body','textarea','body');
+  if(s.type==='portada'){html+=tfield('Cuenta (@)','handle',null,'footer');html+='<p class="hint">La cuenta se copia sola a todas las slides y queda guardada como tu cuenta por defecto.</p>';html+='<div class="field"><label>Deslizá (color de la flecha)</label>'+colorRow('swipe',s)+'</div>'}
+  if(s.type==='cierre'){html+=tfield('Texto del botón','cta',null,'cta');html+=tfield('Cuenta (@)','handle',null,'handle');html+='<p class="hint">La cuenta se copia sola a todas las slides.</p>'}
+  html+='<p class="hint">Envolvé una palabra con <code>*asteriscos*</code> para resaltarla. Los Enter se respetan. En el preview podés arrastrar cada texto donde quieras.</p><button class="btn sm" onclick="resetTextPos()">Reset posición de textos</button>';
+  html+=bgBlock();
+  html+='<div class="seclabel" id="sec-fuente">Fuente</div>';
+  html+='<div class="field"><label>Fuente verificada en</label><input value="'+esc(s.sourceLabel||'')+'" oninput="upd(\'sourceLabel\',this.value)" placeholder="Ej: Wikipedia, sitio oficial, Infobae"></div>';
+  html+='<div class="field"><label>Link de la fuente</label><input value="'+esc(s.sourceUrl||'')+'" oninput="upd(\'sourceUrl\',this.value)" placeholder="https://...">'+(s.sourceUrl?'<a href="'+esc(s.sourceUrl)+'" target="_blank" rel="noopener" class="hint" style="color:var(--ui-accent);display:inline-block;margin-top:5px">Abrir fuente para verificar</a>':'')+'</div>';
+  html+='<div class="imgrow"><button class="btn sm" onclick="applySourceToAll()">Usar esta fuente en todas</button><button class="btn sm ghost" onclick="applyFirstSource()">Traer la del 1º slide</button></div>';
+  html+='<div class="field" style="margin-top:8px"><label>Buscar y conectar una fuente</label><div class="imgrow"><input id="srcQuery" placeholder="tema a verificar" style="flex:2" onkeydown="if(event.key===\'Enter\'){searchSource();return false}"><button class="btn" onclick="searchSource()">Wikipedia</button><button class="btn ghost" onclick="webSearchSource()">Web</button></div><div id="srcResults"></div></div>';
+  html+='<div class="field"><label style="text-transform:none;letter-spacing:0;color:var(--ui-white);font-size:12px;display:flex;gap:8px;align-items:center"><input type="checkbox" '+(s.showSource!==false&&s.sourceLabel?'checked':'')+' onchange="upd2(\'showSource\',this.checked)" style="width:auto"> Mostrar la fuente en el slide</label></div>';
+  html+=imgBlock();
+  const isHex=s.hl&&s.hl[0]==='#';
+  html+='<div class="seclabel" id="sec-estilo">Resaltado (palabra con *)</div><div class="field"><div class="swatches">'+['blue','red','violet','grad'].map(c=>'<div class="sw '+c+(s.hl===c?' active':'')+'" onclick="upd(\'hl\',\''+c+'\')"></div>').join('')+'<label class="sw" style="background:'+(isHex?s.hl:'conic-gradient(from 90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)')+(isHex?';border-color:#fff':'')+';position:relative;overflow:hidden" title="Cualquier color"><input type="color" value="'+(isHex?s.hl:'#7173FF')+'" oninput="upd(\'hl\',this.value)" style="position:absolute;inset:-6px;width:160%;height:160%;opacity:0;cursor:pointer"></label></div><p class="hint">Los primeros son el kit de la marca. El último abre todos los colores.</p></div>';
+  html+='<div class="seclabel" id="sec-lock">Cerrar el slide</div><div class="lockrow"><button class="btn sm" onclick="toggleLock()">🔒 Bloquear slide</button></div><p class="hint">Último paso: cuando el slide esté listo, bloquealo. No vas a poder descargar hasta que todos estén listos.</p>';
+  e.innerHTML=html;
+}
+function imgBlock(){
+  const s=slides[current];const bv=brandVars(activeBrand());
+  let h='<div class="seclabel" id="sec-imagen">Imagen</div>';
+  h+='<div class="field"><label>Buscar imágenes (sin salir de acá)</label><div class="imgrow"><input id="imgQuery" placeholder="palacio, faro, Buenos Aires..." style="flex:2" onkeydown="if(event.key===\'Enter\'){searchImages();return false}"><button class="btn" onclick="searchImages()">Buscar</button></div><div class="imgrow"><button class="btn ghost" onclick="autoImgSearch()" style="flex:1">Buscar según el texto</button><button class="btn ghost" onclick="addAllToTray()" style="flex:1">Sumar todas a la bandeja</button></div><div class="imgresults" id="imgResults"></div><p class="hint">Resultados de Wikimedia Commons, uso libre. Tocá una para usarla, o sumalas todas y elegís después.</p><button class="btn ghost" onclick="copyImgPrompt()">Copiar prompt de imagen (para IA)</button><p class="hint">Copia una descripción del slide para pegar en tu generador de imágenes. La generación con IA se conecta en la app final.</p></div>';
+  h+='<div class="field"><label>Bandeja de imágenes</label><div class="imgrow"><button class="btn" onclick="document.getElementById(\'multi\').click()">Subir varias</button><button class="btn ghost" onclick="distributeImgs()">Repartir en slides</button></div>';
+  h+= imageTray.length?'<div class="tray">'+imageTray.map((im,i)=>'<div class="trayimg" style="background-image:url(\''+im+'\')" onclick="assignImg('+i+')"><button onclick="event.stopPropagation();delTray('+i+')">×</button></div>').join('')+'</div>':'<p class="hint">Todavía no subiste imágenes a la bandeja.</p>';
+  h+='<p class="hint">Tocá una imagen de la bandeja para ponerla en este slide. También podés arrastrar una imagen desde otra pestaña o pegarla con Ctrl+V sobre el preview.</p></div>';
+  if(s.image){
+    h+='<div class="field"><label>Imagen de este slide</label><div class="imgrow"><button class="btn" onclick="document.getElementById(\'file\').click()">Reemplazar</button><button class="btn ghost" onclick="clearImg()">Borrar imagen</button></div><label style="text-transform:none;letter-spacing:0;color:var(--ui-white);font-size:12px;display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" '+(s.coherenceOk?'checked':'')+' onchange="upd(\'coherenceOk\',this.checked)" style="width:auto"> La imagen muestra lo que afirma el texto</label></div>';
+    h+='<div class="field"><label>Tamaño · arrastrá la imagen en el preview para moverla, rueda del mouse para zoom</label><input id="sizeSlider" type="range" min="0.3" max="4" step="0.02" value="'+(s.imgScale||1)+'" oninput="setImgScale(this.value)"><label style="margin-top:8px">Subir / bajar la imagen</label><input type="range" min="-1000" max="1000" step="5" value="'+(s.imgY||0)+'" oninput="setImgPos(\'Y\',this.value)"><label style="margin-top:8px">Mover a los lados</label><input type="range" min="-1000" max="1000" step="5" value="'+(s.imgX||0)+'" oninput="setImgPos(\'X\',this.value)"><button class="btn sm" onclick="resetImgPos()" style="margin-top:8px">Reset posición y tamaño</button></div>';
+    h+='<p class="hint">El degradé para fundir la imagen con el fondo está arriba, en <b>Fondo y degradé</b> (probá la dirección <b>centro</b>).</p>';
+  }else{
+    h+='<div class="imgrow"><button class="btn" onclick="document.getElementById(\'file\').click()">Subir a este slide</button><button class="btn ghost" onclick="pasteUrl()">Pegar URL</button></div>';
+  }
+  return h;
+}
+function upd(k,v){slides[current][k]=v;if(k==='handle'){slides.forEach(sl=>sl.handle=v);setDefaultHandle(v)}pushHistSoon();renderPreview();if(k==='hl'||k==='image')renderEditor()}
+function upd2(k,v){slides[current][k]=v;pushHist();renderPreview();renderEditor()}
+function setImgScale(v){const s=slides[current];s.imgScale=parseFloat(v);const img=document.querySelector('#previewbox .ph');if(img)img.style.transform=imgTransform(s);pushHistSoon();renderThumbs()}
+function setImgPos(axis,v){const s=slides[current];s['img'+axis]=parseFloat(v);const img=document.querySelector('#previewbox .ph');if(img)img.style.transform=imgTransform(s);pushHistSoon();renderThumbs()}
+function resetImgPos(){const s=slides[current];s.imgX=0;s.imgY=0;s.imgScale=1;pushHist();renderPreview();renderEditor()}
+function clearImg(){slides[current].image='';pushHist();renderPreview();renderEditor()}
+function assignImg(i){const s=slides[current];s.image=imageTray[i];s.imgX=0;s.imgY=0;s.imgScale=1;pushHist();renderPreview();renderEditor()}
+function delTray(i){imageTray.splice(i,1);renderEditor()}
+function distributeImgs(){const t=slides.filter(s=>s.image!==undefined);let k=0;t.forEach(s=>{if(imageTray[k]){s.image=imageTray[k];s.imgX=0;s.imgY=0;s.imgScale=1;k++}});pushHist();renderPreview();renderEditor();toast('Repartí '+k+' imágenes')}
+function addSlide(t){slides.push(blank(t));current=slides.length-1;pushHist();renderPreview();renderEditor()}
+function delSlide(i){const s=slides[i];if(!s)return;if(s.locked&&!confirm('Esta slide está bloqueada. ¿Borrarla igual?'))return;slides.splice(i,1);if(current>=slides.length)current=Math.max(0,slides.length-1);pushHist();renderPreview();renderEditor()}
+function loadDemo(){if(slides.length&&!confirm('Esto reemplaza lo que tenés en pantalla por la demo del Barolo y perdés lo actual si no lo guardaste. ¿Seguro?'))return;slides=demoData();current=0;currentProjectId=null;generateCopy();renderPreview();renderEditor();seedHist();toast('Historia del Palacio Barolo cargada')}
+function pasteUrl(){const u=prompt('Pegá la URL de la imagen:');if(u){const s=slides[current];s.image=u.trim();s.imgX=0;s.imgY=0;s.imgScale=1;pushHist();renderPreview();renderEditor()}}
+document.addEventListener('DOMContentLoaded',()=>{
+  const inp=document.createElement('input');inp.type='file';inp.id='file';inp.accept='image/*';inp.style.display='none';
+  inp.onchange=e=>{const f=e.target.files[0];if(!f)return;readFile(f).then(d=>{const s=slides[current];s.image=d;s.imgX=0;s.imgY=0;s.imgScale=1;renderPreview();renderEditor()});inp.value=''};
+  document.body.appendChild(inp);
+  const multi=document.createElement('input');multi.type='file';multi.id='multi';multi.accept='image/*';multi.multiple=true;multi.style.display='none';
+  multi.onchange=async e=>{const fs=[...e.target.files];for(const f of fs){imageTray.push(await readFile(f))}multi.value='';renderEditor();toast(fs.length+' imágenes en la bandeja')};
+  document.body.appendChild(multi);
+  document.getElementById('activeBrandName').textContent=activeBrand().name;
+  setupDnD();
+  document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&(e.key==='z'||e.key==='Z')){e.preventDefault();undo()}else if((e.ctrlKey||e.metaKey)&&((e.key==='y'||e.key==='Y')||(e.shiftKey&&(e.key==='z'||e.key==='Z')))){e.preventDefault();redo()}});
+  slides=[blank('portada')];current=0;generateCopy();renderPreview();renderEditor();seedHist();
+});
+/* ---- proyectos (IndexedDB, no se pierden) ---- */
+let currentProjectId=null;
+function idb(){return new Promise((res,rej)=>{try{const r=indexedDB.open('carruselin',1);r.onupgradeneeded=e=>{const db=e.target.result;if(!db.objectStoreNames.contains('projects'))db.createObjectStore('projects',{keyPath:'id'})};r.onsuccess=e=>res(e.target.result);r.onerror=e=>rej(e)}catch(x){rej(x)}})}
+function dbPut(p){return idb().then(db=>new Promise((res,rej)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').put(p);tx.oncomplete=()=>res();tx.onerror=rej}))}
+function dbAll(){return idb().then(db=>new Promise((res,rej)=>{const rq=db.transaction('projects','readonly').objectStore('projects').getAll();rq.onsuccess=()=>res(rq.result||[]);rq.onerror=rej}))}
+function dbGet(id){return idb().then(db=>new Promise((res,rej)=>{const rq=db.transaction('projects','readonly').objectStore('projects').get(id);rq.onsuccess=()=>res(rq.result);rq.onerror=rej}))}
+function dbDel(id){return idb().then(db=>new Promise((res,rej)=>{const tx=db.transaction('projects','readwrite');tx.objectStore('projects').delete(id);tx.oncomplete=()=>res();tx.onerror=rej}))}
+async function saveProject(){
+  if(slides.length===0){toast('No hay nada para guardar');return}
+  let name=null;
+  if(currentProjectId){try{const ex=await dbGet(currentProjectId);name=ex&&ex.name}catch(e){}}
+  if(!name){name=prompt('Nombre del proyecto:','Proyecto '+new Date().toLocaleDateString());if(!name)return}
+  const id=currentProjectId||('p'+Date.now());currentProjectId=id;
+  const p={id,name,date:Date.now(),slides:JSON.parse(JSON.stringify(slides)),brandId:activeBrandId,fmt:FMT,copy:postCopy};
+  try{await dbPut(p);toast('Proyecto guardado: '+name)}catch(e){toast('No pude guardar (el navegador bloqueó el almacenamiento)')}
+}
+async function openProjects(){
+  document.getElementById('projOverlay').classList.add('show');
+  const list=document.getElementById('projList');list.innerHTML='<p class="hint">Cargando...</p>';
+  try{const all=(await dbAll()).sort((a,b)=>b.date-a.date);
+    if(!all.length){list.innerHTML='<p class="hint">Todavía no guardaste ningún proyecto. Tocá "Guardar el actual".</p>';return}
+    list.innerHTML=all.map(p=>'<div class="projitem"><div class="projmeta"><b>'+esc(p.name)+'</b><span>'+new Date(p.date).toLocaleString()+' · '+((p.slides&&p.slides.length)||0)+' slides</span></div><div class="projbtns"><button class="btn sm" onclick="loadProject(\''+p.id+'\')">Abrir</button><button class="btn sm ghost" onclick="delProject(\''+p.id+'\')">Eliminar</button></div></div>').join('');
+  }catch(e){list.innerHTML='<p class="hint">No pude leer los proyectos (almacenamiento no disponible acá).</p>'}
+}
+function closeProjects(){document.getElementById('projOverlay').classList.remove('show')}
+async function loadProject(id){
+  try{const p=await dbGet(id);if(!p)return;
+    slides=p.slides||[];current=0;
+    if(p.brandId&&brands.find(b=>b.id===p.brandId))activeBrandId=p.brandId;
+    if(p.fmt&&p.fmt.w){FMT=p.fmt;const sel=document.getElementById('fmtSel');if(sel)sel.value=FMT.w+'x'+FMT.h}
+    if(p.copy)postCopy=p.copy;
+    currentProjectId=id;
+    document.getElementById('activeBrandName').textContent=activeBrand().name;
+    renderPreview();renderEditor();seedHist();closeProjects();toast('Proyecto abierto: '+p.name);
+  }catch(e){toast('No pude abrir el proyecto')}
+}
+async function delProject(id){if(!confirm('¿Eliminar este proyecto? No se puede deshacer.'))return;try{await dbDel(id)}catch(e){}if(currentProjectId===id)currentProjectId=null;openProjects();toast('Proyecto eliminado')}
+function newBlankProject(){if(slides.length&&!confirm('¿Empezar un proyecto nuevo en blanco? Guardá el actual antes si no querés perderlo.'))return;slides=[blank('portada')];current=0;currentProjectId=null;closeProjects();renderPreview();renderEditor();seedHist();toast('Proyecto nuevo')}
+
+/* ---- copy del post ---- */
+let postCopy=`En Avenida de Mayo hay un edificio de 100 metros que casi nadie mira dos veces. Y es, literalmente, la Divina Comedia hecha de cemento.
+
+Lo construyó Mario Palanti para Luis Barolo, que murió en 1922 sin llegar a verlo terminado. Cada número esconde algo: 100 metros por los 100 cantos del poema, 22 pisos por las 22 estrofas, 9 bóvedas por los círculos del Infierno.
+
+Se entra por el Infierno, se sube por el Purgatorio, y arriba de todo, a cien metros, un faro simboliza la luz divina. Un detalle que no se puede inventar: los primeros días de junio, a las 19:45, la Cruz del Sur se alinea sobre el faro.
+
+Fue el más alto de Buenos Aires hasta 1935. Hoy es Monumento Histórico Nacional, y sigue de pie, esperando que lo mires bien.
+
+Guardá este post para tu próxima caminata por el centro. Y si ya lo conocías, contame en los comentarios qué otro secreto de Buenos Aires querés que cuente.
+
+#PalacioBarolo #BuenosAires #AvenidaDeMayo #Arquitectura #HistoriaArgentina #CABA`;
+function openCopy(){const t=document.getElementById('copyText');t.value=postCopy;t.oninput=()=>{postCopy=t.value};document.getElementById('copyOverlay').classList.add('show')}
+function closeCopy(){document.getElementById('copyOverlay').classList.remove('show')}
+function copyPost(){const txt=document.getElementById('copyText').value;postCopy=txt;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(()=>toast('Copy copiado, pegalo en Instagram')).catch(()=>toast('Seleccioná el texto y copiá con Ctrl+C'));else toast('Seleccioná el texto y copiá con Ctrl+C')}
+
+/* ---- asistente IA ---- */
+function openAI(){document.getElementById('aiOverlay').classList.add('show')}
+function closeAI(){document.getElementById('aiOverlay').classList.remove('show')}
+function v_(id){const el=document.getElementById(id);return el?(el.value||'').trim():''}
+function aiVals(){return{brief:v_('aiBrief'),tone:v_('aiTone'),format:v_('aiFormat'),sources:v_('aiSources'),web:document.getElementById('aiWeb').checked,count:Math.max(4,Math.min(15,parseInt(v_('aiCount'))||10))}}
+function aiStatus(m){document.getElementById('aiStatus').textContent=m||''}
+function schemaText(){return 'Devolvé SOLO un array JSON válido, sin backticks ni texto extra. Cada elemento es un slide con estos campos: "type" (uno de: portada, dato, foto, giro, cierre), "eyebrow" (etiqueta corta en mayúsculas), "title" (título con UNA sola palabra o frase corta envuelta en *asteriscos* para resaltar), "body" (1 a 2 frases con el dato), "sub" (subtítulo corto o cadena vacía), "bignum" (año o número de fondo para slides tipo dato, o cadena vacía), "hl" (uno de: blue, red, violet, grad). Reglas duras: el primer slide es "portada" (gancho fuerte), el último es "cierre" (remate + CTA guardar). Usá "giro" (fondo claro) en el punto de giro de la historia. Usá "dato" para años o números y "foto" cuando convenga una imagen. Rioplatense con voseo. Sin guiones largos. Una sola palabra resaltada por título. Cero data inventada: si no podés verificar un dato, no lo pongas.'}
+function assemblePrompt(){const v=aiVals();let p='Sos el copywriter de EVOL. Escribí un carrusel de '+v.count+' slides.\n\nQUÉ CREAR:\n'+v.brief+'\n\nTONO Y JERGA:\n'+v.tone+'\n\nFORMATO:\n'+v.format+'\n\n';if(v.sources)p+='FUENTES (usá SOLO esto como fuente, no inventes nada fuera de acá):\n'+v.sources+'\n\n';else if(v.web)p+='FUENTES: buscá en la web datos reales y verificables antes de escribir. Cero invento.\n\n';p+=styleBlock();p+='\n\n'+schemaText();return p}
+function copyPrompt(){const p=assemblePrompt();if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(p).then(()=>toast('Prompt copiado. Pegalo en Claude y traé el JSON.')).catch(()=>fallbackCopy(p))}else fallbackCopy(p)}
+function fallbackCopy(p){document.getElementById('aiPaste').value=p;aiStatus('No pude copiar solo. Te dejé el prompt en el cuadro de abajo para que lo copies.')}
+async function generateAI(){
+  const v=aiVals();
+  if(!v.brief){aiStatus('Escribí primero qué querés crear.');return}
+  aiStatus('Generando con IA, dame unos segundos...');
+  const body={model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:assemblePrompt()}]};
+  if(v.web&&!v.sources)body.tools=[{type:'web_search_20250305',name:'web_search'}];
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json();
+    const text=(data.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+    const arr=parseSlides(text);
+    if(!arr||!arr.length)throw new Error('sin slides');
+    loadSlides(arr);closeAI();toast('Carrusel generado: '+arr.length+' slides')
+  }catch(e){
+    aiStatus('No pude generar en vivo (el asistente necesita estar conectado a Claude). Usá "Copiar prompt", pegalo en Claude y traé el JSON al cuadro de abajo. En la app final, Juan conecta la API de EVOL acá y este botón funciona solo.')
+  }
+}
+function parseSlides(text){if(!text)return null;const a=text.indexOf('[');const b=text.lastIndexOf(']');if(a<0||b<0)return null;try{return JSON.parse(text.slice(a,b+1))}catch(e){return null}}
+function loadSlides(arr){slides=arr.map(s=>({id:uid++,type:s.type||'dato',eyebrow:s.eyebrow||'',title:s.title||'',body:s.body||'',sub:s.sub||'',bignum:s.bignum||'',image:'',cta:s.cta||'Guardá este post',handle:s.handle||defaultHandle(),hl:s.hl||'blue',sourceLabel:s.sourceLabel||'',sourceUrl:s.sourceUrl||'',showSource:s.showSource!==undefined?s.showSource:!!s.sourceLabel,bgColor:'',imgX:0,imgY:0,imgScale:1,overlay:(s.type==='portada'||s.type==='foto'),overlayInt:65,pos:{},colors:{},sizes:{},fonts:{}}));current=0;generateCopy();renderPreview();renderEditor();seedHist()}
+function loadFromText(){
+  const t=v_('aiPaste');if(!t){aiStatus('Pegá un guion o JSON primero.');return}
+  const c=t.trim()[0];
+  if(c==='['||c==='{'){const arr=parseSlides(c==='['?t:'['+t+']');if(arr&&arr.length){loadSlides(arr);closeAI();toast('Cargado: '+arr.length+' slides');return}}
+  const blocks=t.split(/\n\s*\n/).map(b=>b.trim()).filter(Boolean);
+  const arr=blocks.map((b,i)=>{const ls=b.split('\n').map(x=>x.trim()).filter(Boolean);return{type:i===0?'portada':(i===blocks.length-1?'cierre':'dato'),eyebrow:'SLIDE '+(i+1),title:ls[0]||'',body:ls.slice(1).join(' '),sub:'',bignum:'',hl:'blue'}});
+  if(arr.length){loadSlides(arr);closeAI();toast('Guion cargado: '+arr.length+' slides')}else aiStatus('No pude interpretar el texto.')
+}
+/* ---- fuentes ---- */
+async function searchSource(){
+  const q=(document.getElementById('srcQuery').value||'').trim();if(!q)return;
+  const box=document.getElementById('srcResults');box.innerHTML='<p class="hint">Buscando en Wikipedia...</p>';
+  try{
+    const r=await fetch('https://es.wikipedia.org/w/api.php?action=opensearch&limit=6&namespace=0&format=json&origin=*&search='+encodeURIComponent(q));
+    const d=await r.json();const titles=d[1]||[],urls=d[3]||[];
+    if(!titles.length){box.innerHTML='<p class="hint">Sin resultados en Wikipedia. Probá el botón Web.</p>';return}
+    srcHits=titles.map((t,i)=>({t:t,u:urls[i]}));
+    box.innerHTML=srcHits.map((h,i)=>'<div class="srcitem" onclick="setSourceIdx('+i+')">'+esc(h.t)+'</div>').join('');
+  }catch(e){box.innerHTML='<p class="hint">No pude buscar. Probá de nuevo.</p>'}
+}
+function setSourceIdx(i){const h=srcHits[i];if(!h)return;const s=slides[current];s.sourceLabel='Wikipedia';s.sourceUrl=h.u;s.showSource=true;renderPreview();renderEditor();toast('Fuente cargada y verificada')}
+function webSearchSource(){const q=(document.getElementById('srcQuery').value||'').trim()||v_('title')||'';window.open('https://duckduckgo.com/?q='+encodeURIComponent(q),'_blank')}
+
+/* ---- lock ---- */
+function toggleLock(){slides[current].locked=!slides[current].locked;pushHist();renderPreview();renderEditor()}
+
+/* ---- imagenes: buscar, arrastrar, pegar ---- */
+function setSlideImage(d){if(slides.length===0)return;const s=slides[current];if(s.locked){toast('El slide está bloqueado');return}s.image=d;s.imgX=0;s.imgY=0;s.imgScale=1;pushHist();renderPreview();renderEditor();toast('Imagen agregada')}
+function urlToDataURL(u){return fetch(u,{mode:'cors'}).then(r=>r.blob()).then(b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b)}))}
+let imgHits=[];
+async function searchImages(){
+  const q=(document.getElementById('imgQuery').value||'').trim();if(!q)return;
+  const grid=document.getElementById('imgResults');grid.innerHTML='<p class="hint">Buscando...</p>';
+  const url='https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent('filetype:bitmap '+q)+'&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=320&format=json&origin=*';
+  try{
+    const r=await fetch(url);const data=await r.json();
+    const pages=data.query&&data.query.pages?Object.values(data.query.pages):[];
+    if(!pages.length){grid.innerHTML='<p class="hint">Sin resultados. Probá otra palabra.</p>';imgHits=[];return}
+    imgHits=[];grid.innerHTML='';
+    pages.forEach(p=>{const ii=p.imageinfo&&p.imageinfo[0];if(!ii)return;const thumb=ii.thumburl||ii.url;const full=ii.url;imgHits.push({thumb,full});const d=document.createElement('div');d.className='trayimg';d.style.backgroundImage='url(\''+thumb+'\')';d.title=(p.title||'').replace(/"/g,'');d.onclick=()=>pickWebImage(full);grid.appendChild(d)});
+  }catch(e){grid.innerHTML='<p class="hint">No pude buscar (conexión). Probá de nuevo o subí la imagen a mano.</p>'}
+}
+function autoImgSearch(){
+  const s=slides[current];
+  const stop=['el','la','los','las','de','del','un','una','y','o','a','en','que','con','se','por','para','su','como','es','al','lo','ni','no','mas','más','todo','esto','esta','este'];
+  const words=((s.title||'').replace(/\*/g,'')+' '+(s.eyebrow||'')).toLowerCase().replace(/[^0-9a-záéíóúñü ]/g,' ').split(/\s+/).filter(w=>w.length>3&&stop.indexOf(w)<0);
+  const q=words.slice(0,4).join(' ');
+  const inp=document.getElementById('imgQuery');if(inp)inp.value=q;searchImages();
+}
+async function addAllToTray(){
+  if(!imgHits||!imgHits.length){toast('Buscá primero');return}
+  toast('Sumando '+imgHits.length+' imágenes a la bandeja...');
+  for(const h of imgHits){try{const d=await urlToDataURL(h.full);imageTray.push(d)}catch(e){imageTray.push(h.full)}}
+  renderEditor();toast('Listo, imágenes en la bandeja')
+}
+function copyImgPrompt(){
+  const s=slides[current];const t=(s.title||'').replace(/\*/g,'');const b=s.body||'';
+  const p='Imagen para un slide de carrusel, formato vertical, sin texto sobreimpreso. La imagen tiene que mostrar literalmente esto: '+t+'. Contexto: '+b+'. Estilo fotográfico, realista y sobrio, coherente con el texto.';
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(p).then(()=>toast('Prompt de imagen copiado. Pegalo en tu generador de imágenes.')).catch(()=>toast('No pude copiar'));
+  else toast('Copiá manual: '+p.slice(0,40)+'...');
+}
+function pickWebImage(url){toast('Cargando imagen...');urlToDataURL(url).then(d=>{imageTray.push(d);setSlideImage(d)}).catch(()=>{setSlideImage(url);toast('Cargada por URL (si no exporta, descargala y subila)')})}
+function handleDrop(e){e.preventDefault();const dt=e.dataTransfer;if(!dt)return;if(dt.files&&dt.files.length){readFile(dt.files[0]).then(d=>setSlideImage(d));return}const url=(dt.getData('text/uri-list')||dt.getData('text/plain')||'').trim();if(/^https?:/.test(url))urlToDataURL(url).then(d=>setSlideImage(d)).catch(()=>setSlideImage(url))}
+function handlePaste(e){const items=e.clipboardData&&e.clipboardData.items;if(!items)return;for(const it of items){if(it.type&&it.type.indexOf('image')===0){const f=it.getAsFile();if(f){readFile(f).then(d=>setSlideImage(d));e.preventDefault();return}}}}
+function setupDnD(){const box=document.getElementById('previewbox');['dragenter','dragover'].forEach(ev=>box.addEventListener(ev,e=>{e.preventDefault();box.style.outline='2px dashed var(--ui-accent)'}));['dragleave','drop'].forEach(ev=>box.addEventListener(ev,e=>{e.preventDefault();box.style.outline='none'}));box.addEventListener('drop',handleDrop);document.addEventListener('paste',handlePaste)}
+
+/* ---- descarga zip numerada ---- */
+async function downloadZip(){
+  if(slides.length===0)return;
+  if(typeof JSZip==='undefined'){return exportAll()}
+  toast('Armando el carrusel...');const zip=new JSZip();
+  for(let i=0;i<slides.length;i++){const h=buildFull(slides[i],i,slides.length);try{const c=await snap(h.firstChild);const data=c.toDataURL('image/png').split(',')[1];zip.file(String(i+1).padStart(2,'0')+'-slide.png',data,{base64:true})}catch(e){}h.remove()}
+  const blob=await zip.generateAsync({type:'blob'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='carruselin-carrusel.zip';document.body.appendChild(a);a.click();a.remove();toast('Carrusel descargado, numerado y listo para subir')
+}
+
+/* ---- export ---- */
+function buildFull(s,i,total){const h=document.createElement('div');h.style.position='fixed';h.style.left='-99999px';h.style.top='0';h.innerHTML=slideHTML(s,i,total);document.body.appendChild(h);return h}
+async function snap(el){return html2canvas(el,{width:FMT.w,height:FMT.h,scale:2,useCORS:true,backgroundColor:null,logging:false})}
+async function exportCurrent(){if(slides.length===0)return;toast('Generando PNG...');exportMode=true;const h=buildFull(slides[current],current,slides.length);try{const c=await snap(h.firstChild);dl(c.toDataURL('image/png'),String(current+1).padStart(2,'0')+'-slide.png');toast('Slide '+(current+1)+' exportado')}catch(e){toast('Error al exportar (revisá la imagen)')}h.remove();exportMode=false}
+async function exportList(idx){if(!idx.length){toast('No elegiste ninguna');return}toast('Generando '+idx.length+' PNG...');exportMode=true;for(const i of idx){const h=buildFull(slides[i],i,slides.length);try{const c=await snap(h.firstChild);dl(c.toDataURL('image/png'),String(i+1).padStart(2,'0')+'-slide.png')}catch(e){}h.remove();await new Promise(r=>setTimeout(r,300))}exportMode=false;toast('Listo. '+idx.length+' slides descargados')}
+async function exportAll(){if(slides.length===0)return;await exportList(slides.map((s,i)=>i))}
+/* ---- selección de descarga ---- */
+let expSel=[];
+function openExport(){if(!slides.length){toast('No hay slides');return}renderExpList();document.getElementById('exportOverlay').classList.add('show')}
+function closeExport(){document.getElementById('exportOverlay').classList.remove('show')}
+function renderExpList(){expSel=slides.map(()=>true);const box=document.getElementById('expList');const total=slides.length;const sc=44/FMT.w;box.innerHTML=slides.map((s,i)=>'<label class="exprow"><input type="checkbox" checked onchange="expSel['+i+']=this.checked"><div class="exmini"><div style="width:'+FMT.w+'px;height:'+FMT.h+'px;transform:scale('+sc+')">'+slideHTML(s,i,total)+'</div></div><div><b>'+(i+1)+'. '+TYPE_LABEL[s.type]+(s.locked?' 🔒':'')+'</b><br><span>'+esc((s.title||'').replace(/\*/g,'').slice(0,42))+'</span></div></label>').join('')}
+function expSelectAll(v){expSel=slides.map(()=>v);document.querySelectorAll('#expList input[type=checkbox]').forEach(c=>c.checked=v)}
+function selectedIdx(){return slides.map((s,i)=>i).filter(i=>expSel[i])}
+async function exportSelected(){const idx=selectedIdx();if(!idx.length){toast('No elegiste ninguna');return}closeExport();await exportList(idx)}
+/* ---- compartir / enviar al celular (Web Share) ---- */
+async function pngFiles(idx){exportMode=true;const files=[];for(const i of idx){const h=buildFull(slides[i],i,slides.length);try{const c=await snap(h.firstChild);const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(blob)files.push(new File([blob],String(i+1).padStart(2,'0')+'-slide.png',{type:'image/png'}))}catch(e){}h.remove()}exportMode=false;return files}
+async function shareList(idx){if(!idx.length){toast('No hay slides');return}toast('Preparando imágenes...');const files=await pngFiles(idx);if(navigator.canShare&&files.length&&navigator.canShare({files})){try{await navigator.share({files:files,title:'Carrusel',text:'Carrusel para Instagram'});toast('Compartido')}catch(e){toast('Compartir cancelado')}}else{toast('Este navegador no comparte archivos. Abrí Carruselin desde el celular para enviar directo, o te las bajo.');await exportList(idx)}}
+async function shareCarousel(){await shareList(slides.map((s,i)=>i))}
+async function shareSelected(){const idx=selectedIdx();if(!idx.length){toast('No elegiste ninguna');return}closeExport();await shareList(idx)}
+function dl(data,name){const a=document.createElement('a');a.href=data;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+let toastT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+window.addEventListener('resize',renderPreview);
+</script>
+</body>
+</html>
